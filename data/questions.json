@@ -38,1015 +38,12 @@
    "n": 2,
    "qid": "Q02",
    "page": 13,
-   "part": "PARTIE 1 · CONFIDENTIALITÉ",
-   "retenir": "Lecture permise seulement si niveau du sujet ≥ niveau de l’objet.",
-   "but": "Appliquer NRU à un cas simple.",
-   "cyber": "",
-   "source": "D. E. Bell & L. J. LaPadula, « Secure Computer System: Unified Exposition and Multics Interpretation », MITRE MTR-2997 rév. 1 (ESD-TR-75-306), mars 1976 ; D. E. Bell, « Looking Back at the Bell-La Padula Model », ACSAC 2005",
-   "corr_page": 14,
-   "type": "single",
-   "situation": null,
-   "consigne": null,
-   "items": [
-    {
-     "txt": "Hugo, conducteur habilité Interne, veut lire le tableau des marges classé Confidentiel. Que décide Bell-LaPadula ?",
-     "opts": [
-      "Permis : Hugo est un salarié de l’entreprise",
-      "Refusé : NWD, écriture vers le bas",
-      "Refusé : NRU, lecture vers le haut",
-      "Permis si le propriétaire du tableau l’autorise"
-     ],
-     "key": 2,
-     "exopts": [
-      "Faux : être salarié ne suffit pas. BLP compare les niveaux, pas le statut.",
-      "Faux : Hugo ne veut pas écrire, il veut lire. NWD ne concerne que l’écriture.",
-      "Hugo est Interne (niveau 1), le tableau est Confidentiel (niveau 2). Lire exige niveau du sujet ≥ niveau de l’objet : 1 ≥ 2 est faux. C’est le cas typique de NRU.",
-      "Faux : la propriété discrétionnaire s’ajoute aux niveaux, elle ne les remplace pas. Les deux conditions doivent être vraies."
-     ]
-    }
-   ],
-   "sondage": false
-  },
-  {
-   "n": 3,
-   "qid": "Q03",
-   "page": 16,
-   "part": "PARTIE 1 · CONFIDENTIALITÉ",
-   "retenir": "Écriture permise seulement si niveau de l’objet ≥ niveau du sujet.",
-   "but": "Reconnaître la fuite que NWD empêche.",
-   "cyber": "",
-   "source": "D. E. Bell & L. J. LaPadula, « Secure Computer System: Unified Exposition and Multics Interpretation », MITRE MTR-2997 rév. 1 (ESD-TR-75-306), mars 1976 ; D. E. Bell, « Looking Back at the Bell-La Padula Model », ACSAC 2005",
-   "corr_page": 17,
-   "type": "single",
-   "situation": null,
-   "consigne": null,
-   "items": [
-    {
-     "txt": "Inès, habilitée Secret, veut copier un extrait du plan stratégique dans le dossier « Offres d’emploi » (Public). Que décide BLP ?",
-     "opts": [
-      "Refusé : NWD, écriture vers le bas",
-      "Permis : Inès a le niveau le plus élevé",
-      "Refusé : NRU, lecture vers le haut",
-      "Permis si elle retire les noms propres"
-     ],
-     "key": 0,
-     "exopts": [
-      "Inès est Secret (3), le dossier est Public (0). Écrire exige niveau de l’objet ≥ niveau du sujet : 0 ≥ 3 est faux. NWD bloque la fuite du secret vers un lieu public.",
-      "Faux : c’est justement parce qu’elle a un niveau élevé que la copie vers le bas est dangereuse.",
-      "Faux : Inès lit à son niveau ou plus bas. NRU n’est pas en cause.",
-      "Faux : BLP ne regarde pas le contenu. Déclassifier demande un sujet de confiance et une procédure."
-     ]
-    }
-   ],
-   "sondage": false
-  },
-  {
-   "n": 4,
-   "qid": "Q04",
-   "page": 23,
-   "part": "PARTIE 1 · CONFIDENTIALITÉ",
-   "retenir": "BLP : une référence solide, un déploiement rare en entreprise civile.",
-   "but": "Situer BLP honnêtement : réel, mais de niche.",
-   "cyber": "Choisir un mécanisme proportionné au risque évite deux fautes : n’en mettre aucun, ou en imposer un impossible à administrer, que l’on finit par contourner.",
-   "source": "Red Hat, « Using SELinux », RHEL 10, section Multi-Level Security (MLS) ⚠ (lien exact à vérifier) ; production de l’auteur",
-   "corr_page": 24,
-   "type": "single",
-   "situation": null,
-   "consigne": null,
-   "items": [
-    {
-     "txt": "Une PME de transport (120 salariés, aucune donnée classifiée de défense) hésite à déployer un système MLS fondé sur BLP. Quel avis est le plus réaliste ?",
-     "opts": [
-      "Indispensable : BLP est la seule méthode prouvée pour protéger des données confidentielles",
-      "Surdimensionné : on retient l’étiquetage et le cloisonnement, BLP restant une référence",
-      "Obligatoire : la directive NIS2 impose un modèle MLS aux transporteurs",
-      "Inutile : plus aucun système réel n’utilise BLP depuis les années 1990"
-     ],
-     "key": 1,
-     "exopts": [
-      "Faux : BLP est prouvé pour la confidentialité, mais il ne protège pas l’intégrité et reste lourd. D’autres modèles et contrôles couvrent les besoins d’une PME.",
-      "Le MLS est lourd et conçu pour des environnements classifiés ; la PME gagne plus avec des étiquettes, des rôles et un contrôle des sorties de données.",
-      "Faux : NIS2 exige une maîtrise démontrable des accès, elle ne choisit aucun modèle.",
-      "Faux : des systèmes certifiés (SELinux MLS, Solaris Trusted Extensions) reprennent ses règles, surtout dans la défense."
-     ]
-    }
-   ],
-   "sondage": false
-  },
-  {
-   "n": 5,
-   "qid": "Q05",
-   "page": 25,
-   "part": "PARTIE 1 · CONFIDENTIALITÉ",
-   "retenir": "BLP laisse écrire vers le haut : il faut un modèle d’intégrité en complément.",
-   "but": "Repérer la limite de BLP : l’intégrité.",
-   "cyber": "",
-   "source": "D. E. Bell & L. J. LaPadula, « Secure Computer System: Unified Exposition and Multics Interpretation », MITRE MTR-2997 rév. 1 (ESD-TR-75-306), mars 1976 ; D. E. Bell, « Looking Back at the Bell-La Padula Model », ACSAC 2005",
-   "corr_page": 26,
-   "type": "single",
-   "situation": null,
-   "consigne": null,
-   "items": [
-    {
-     "txt": "Omar, habilité Interne, ajoute une ligne dans le journal des incidents classé Confidentiel. Que dit BLP, et que faut-il en penser ?",
-     "opts": [
-      "Permis par BLP, mais cela pose un problème d’intégrité",
-      "Refusé par BLP : un Interne ne touche pas au Confidentiel",
-      "Permis, et cela ne pose aucun problème",
-      "Refusé par NWD, écriture vers le bas"
-     ],
-     "key": 0,
-     "exopts": [
-      "Écrire exige niveau de l’objet ≥ niveau du sujet : 2 ≥ 1 est vrai. BLP autorise. Mais un sujet de bas niveau peut ainsi dégrader un journal de haut niveau : BLP ne protège pas l’intégrité.",
-      "Faux : BLP interdit la lecture vers le haut, pas l’écriture vers le haut.",
-      "Faux : autoriser n’importe quel employé à écrire dans un journal sensible est un risque d’intégrité.",
-      "Faux : le journal est au-dessus d’Omar, pas en dessous. Ce n’est pas une écriture vers le bas."
-     ]
-    }
-   ],
-   "sondage": false
-  },
-  {
-   "n": 6,
-   "qid": "Q06",
-   "page": 27,
-   "part": "PARTIE 1 · CONFIDENTIALITÉ",
-   "retenir": "Tranquillité : un niveau attribué reste fixe.",
-   "but": "Distinguer la tranquillité des deux interdits.",
-   "cyber": "",
-   "source": "D. E. Bell & L. J. LaPadula, « Secure Computer System: Unified Exposition and Multics Interpretation », MITRE MTR-2997 rév. 1 (ESD-TR-75-306), mars 1976 ; D. E. Bell, « Looking Back at the Bell-La Padula Model », ACSAC 2005",
-   "corr_page": 28,
-   "type": "single",
-   "situation": null,
-   "consigne": null,
-   "items": [
-    {
-     "txt": "En pleine session, Inès (Confidentiel) demande au système de passer son propre niveau à Secret pour ouvrir un document. Quelle propriété de BLP s’y oppose ?",
-     "opts": [
-      "La propriété étoile : un sujet ne peut pas écrire vers un niveau inférieur à son niveau actuel",
-      "La propriété de sécurité simple : pas de lecture vers un niveau supérieur au sien",
-      "La séparation des tâches : une même personne ne peut pas à la fois demander et approuver",
-      "La tranquillité : les niveaux des sujets et des objets sont fixés et ne changent pas en cours de session"
-     ],
-     "key": 3,
-     "exopts": [
-      "Elle encadre les écritures. Ici, Inès ne veut pas écrire : elle cherche à modifier son niveau.",
-      "C’est en effet pour lire qu’Inès voudrait monter, mais cette propriété compare les niveaux ; elle n’interdit pas, en elle-même, le changement de niveau en cours de session.",
-      "Notion de Clark-Wilson et de RBAC ; elle ne fait pas partie de BLP et ne règle pas un changement de niveau.",
-      "La tranquillité fige les niveaux des sujets et des objets pendant le fonctionnement : un sujet ne peut pas monter son propre niveau pour contourner les règles."
-     ]
-    }
-   ],
-   "sondage": false
-  },
-  {
-   "n": 7,
-   "qid": "Q07",
-   "page": 29,
-   "part": "PARTIE 1 · CONFIDENTIALITÉ",
-   "retenir": "Permis : 1, 3, 5. Refusés : 2 (NRU), 4 et 6 (NWD). Méthode : placer sujet et objet sur l’échelle, appliquer la règle, citer la règle.",
-   "but": "Appliquer NRU et NWD sans erreur, en citant à chaque fois la règle.",
-   "cyber": "",
-   "source": "D. E. Bell & L. J. LaPadula, « Secure Computer System: Unified Exposition and Multics Interpretation », MITRE MTR-2997 rév. 1 (ESD-TR-75-306), mars 1976 ; D. E. Bell, « Looking Back at the Bell-La Padula Model », ACSAC 2005",
-   "corr_page": 30,
-   "type": "multi",
-   "situation": "Niveaux : Public (0) < Interne (1) < Confidentiel (2) < Secret (3). Léa (conductrice) : Interne. Marc (gestionnaire) : Confidentiel. La directrice : Secret. Objets : plaquette (Public), planning des tournées (Interne), contrats clients (Confidentiel), plan stratégique (Secret).",
-   "consigne": "Répondez à chaque demande : 1 point par réponse exacte.",
-   "items": [
-    {
-     "txt": "Léa lit le planning des tournées.",
-     "opts": [
-      "REFUSÉ, règle NRU (lecture vers le haut)",
-      "REFUSÉ, règle NWD (écriture vers le bas)",
-      "REFUSÉ, aucune règle BLP mais le propriétaire doit valider",
-      "PERMIS"
-     ],
-     "key": 3,
-     "ex": "Léa : Interne (1) ; planning : Interne (1). Lecture : 1 ≥ 1, vrai."
-    },
-    {
-     "txt": "Léa lit les contrats clients.",
-     "opts": [
-      "PERMIS",
-      "REFUSÉ, règle NWD (écriture vers le bas)",
-      "REFUSÉ, règle NRU (lecture vers le haut)",
-      "PERMIS, car Léa est salariée"
-     ],
-     "key": 2,
-     "ex": "Contrats : niveau 2. Lecture : 1 ≥ 2, faux. NRU."
-    },
-    {
-     "txt": "Marc lit le planning des tournées.",
-     "opts": [
-      "REFUSÉ, règle NRU (lecture vers le haut)",
-      "REFUSÉ, règle NWD (écriture vers le bas)",
-      "REFUSÉ, il doit d’abord demander au propriétaire",
-      "PERMIS"
-     ],
-     "key": 3,
-     "ex": "Marc : Confidentiel (2) ; planning : 1. Lecture : 2 ≥ 1, vrai (lecture vers le bas)."
-    },
-    {
-     "txt": "Marc écrit dans le planning des tournées.",
-     "opts": [
-      "PERMIS",
-      "REFUSÉ, règle NWD (écriture vers le bas)",
-      "REFUSÉ, règle NRU (lecture vers le haut)",
-      "PERMIS, car il est gestionnaire"
-     ],
-     "key": 1,
-     "ex": "Écriture : niveau objet (1) ≥ niveau sujet (2) ? Faux. NWD : Marc pourrait y recopier du Confidentiel."
-    },
-    {
-     "txt": "Léa écrit un compte rendu dans le plan stratégique.",
-     "opts": [
-      "REFUSÉ, règle NRU (lecture vers le haut)",
-      "REFUSÉ, règle NWD (écriture vers le bas)",
-      "REFUSÉ, car le plan est Secret",
-      "PERMIS"
-     ],
-     "key": 3,
-     "ex": "Léa : 1 ; plan : 3. Écriture : 3 ≥ 1, vrai. Surprenant, mais c’est une limite de BLP : l’intégrité n’est pas protégée."
-    },
-    {
-     "txt": "La directrice écrit dans la plaquette commerciale.",
-     "opts": [
-      "REFUSÉ, règle NWD (écriture vers le bas)",
-      "PERMIS",
-      "REFUSÉ, règle NRU (lecture vers le haut)",
-      "PERMIS, car elle est au plus haut niveau"
-     ],
-     "key": 0,
-     "ex": "Directrice : 3 ; plaquette : 0. Écriture : 0 ≥ 3, faux. NWD : elle pourrait publier du Secret par erreur."
-    }
-   ]
-  },
-  {
-   "n": 8,
-   "qid": "Q08",
-   "page": 36,
-   "part": "PARTIE 2 · INTÉGRITÉ",
-   "retenir": "Lecture permise seulement si l’intégrité de l’objet ≥ celle du sujet.",
-   "but": "Appliquer no read down.",
-   "cyber": "",
-   "source": "K. J. Biba, « Integrity Considerations for Secure Computer Systems », MITRE MTR-3153 / ESD-TR-76-372, avril 1977 ; D. D. Clark & D. R. Wilson, « A Comparison of Commercial and Military Computer Security Policies », IEEE Symposium on Security and Privacy, 1987, p. 184-194",
-   "corr_page": 37,
-   "type": "single",
-   "situation": null,
-   "consigne": null,
-   "items": [
-    {
-     "txt": "Le logiciel de paie (intégrité haute) veut importer un fichier de pointage reçu d’un téléphone personnel (intégrité basse). Que décide Biba ?",
-     "opts": [
-      "Permis : la paie a le niveau le plus haut",
-      "Refusé : no write up",
-      "Refusé : no read down",
-      "Permis si le fichier est classé Confidentiel"
-     ],
-     "key": 2,
-     "exopts": [
-      "Faux : c’est l’inverse. Plus le sujet est fiable, plus il doit se protéger de ce qui l’est moins.",
-      "Faux : il s’agit d’une lecture (import), pas d’une écriture dans un objet supérieur.",
-      "Lire un objet d’intégrité inférieure est interdit : la donnée douteuse pourrait contaminer la paie. Il faut un contrôle (validation, TP) avant import.",
-      "Faux : la confidentialité est l’affaire de BLP. Biba parle de fiabilité."
-     ]
-    }
-   ],
-   "sondage": false
-  },
-  {
-   "n": 9,
-   "qid": "Q09",
-   "page": 39,
-   "part": "PARTIE 2 · INTÉGRITÉ",
-   "retenir": "Écriture permise seulement si l’intégrité de l’objet ≤ celle du sujet.",
-   "but": "Appliquer no write up.",
-   "cyber": "",
-   "source": "K. J. Biba, « Integrity Considerations for Secure Computer Systems », MITRE MTR-3153 / ESD-TR-76-372, avril 1977 ; D. D. Clark & D. R. Wilson, « A Comparison of Commercial and Military Computer Security Policies », IEEE Symposium on Security and Privacy, 1987, p. 184-194",
-   "corr_page": 40,
-   "type": "single",
-   "situation": null,
-   "consigne": null,
-   "items": [
-    {
-     "txt": "Un stagiaire (intégrité basse) veut corriger lui-même une ligne du grand livre (intégrité haute). Que décide Biba ?",
-     "opts": [
-      "Permis : corriger une erreur améliore l’intégrité",
-      "Refusé : no write up",
-      "Refusé : no read down",
-      "Permis avec la validation de son tuteur"
-     ],
-     "key": 1,
-     "exopts": [
-      "Faux : l’intention ne compte pas. Un sujet peu fiable peut aussi se tromper.",
-      "Écrire dans un objet d’intégrité supérieure est interdit : un sujet peu fiable ne doit pas modifier une donnée de référence.",
-      "Faux : il s’agit d’une écriture, pas d’une lecture.",
-      "Faux dans Biba pur ; dans l’entreprise on passerait par une procédure certifiée (Clark-Wilson)."
-     ]
-    }
-   ],
-   "sondage": false
-  },
-  {
-   "n": 10,
-   "qid": "Q10",
-   "page": 46,
-   "part": "PARTIE 2 · INTÉGRITÉ",
-   "retenir": "TP modifie, IVP vérifie.",
-   "but": "Distinguer TP et IVP.",
-   "cyber": "",
-   "source": "K. J. Biba, « Integrity Considerations for Secure Computer Systems », MITRE MTR-3153 / ESD-TR-76-372, avril 1977 ; D. D. Clark & D. R. Wilson, « A Comparison of Commercial and Military Computer Security Policies », IEEE Symposium on Security and Privacy, 1987, p. 184-194",
-   "corr_page": 47,
-   "type": "single",
-   "situation": null,
-   "consigne": null,
-   "items": [
-    {
-     "txt": "Dans Clark-Wilson, quel élément vérifie que les données contraintes restent cohérentes (par exemple, que la somme des factures égale le total comptable) ?",
-     "opts": [
-      "Le TP, procédure de transformation qui modifie les CDI de façon bien formée",
-      "L’UDI, donnée non contrainte que le système reçoit de l’extérieur et doit valider",
-      "Le journal d’audit, qui garde la trace de chaque transformation exécutée",
-      "L’IVP, la procédure de vérification d’intégrité qui contrôle la cohérence des CDI après coup"
-     ],
-     "key": 3,
-     "exopts": [
-      "Le TP modifie les CDI en conservant leur validité ; il ne les contrôle pas après coup de façon indépendante.",
-      "Un UDI est une donnée brute à valider avant de devenir CDI ; ce n’est pas un mécanisme de contrôle.",
-      "Il sert à tracer (règle C4), pas à vérifier la cohérence des CDI : il constate, il ne recalcule pas.",
-      "L’IVP contrôle la cohérence des CDI, par exemple en recalculant des totaux : c’est le « contrôleur » du modèle."
-     ]
-    }
-   ],
-   "sondage": false
-  },
-  {
-   "n": 11,
-   "qid": "Q11",
-   "page": 48,
-   "part": "PARTIE 2 · INTÉGRITÉ",
-   "retenir": "Le triplet impose le « comment » de la modification, pas seulement le « qui ».",
-   "but": "Comprendre pourquoi on passe par des TP.",
-   "cyber": "",
-   "source": "K. J. Biba, « Integrity Considerations for Secure Computer Systems », MITRE MTR-3153 / ESD-TR-76-372, avril 1977 ; D. D. Clark & D. R. Wilson, « A Comparison of Commercial and Military Computer Security Policies », IEEE Symposium on Security and Privacy, 1987, p. 184-194",
-   "corr_page": 49,
-   "type": "single",
-   "situation": null,
-   "consigne": null,
-   "items": [
-    {
-     "txt": "Pourquoi Clark-Wilson autorise-t-il un triplet (utilisateur, TP, CDI) plutôt qu’un simple droit « écrire » sur un fichier ?",
-     "opts": [
-      "Parce que l’utilisateur ne peut modifier la donnée qu’à travers une procédure certifiée, jamais en écrivant directement dans le fichier",
-      "Pour pouvoir attribuer le droit d’écriture à chaque donnée séparément, comme le fait un propriétaire en DAC",
-      "Pour classer les données selon leur niveau de confidentialité avant toute modification",
-      "Parce que cela accélère les accès aux données en évitant les contrôles répétés"
-     ],
-     "key": 0,
-     "exopts": [
-      "Le droit porte sur le couple (TP, CDI) : l’utilisateur n’a jamais de droit d’écriture direct sur la donnée.",
-      "Faux : c’est le contraire. Le triplet retire à l’utilisateur le droit d’écrire directement, il impose le passage par la procédure.",
-      "Faux : la confidentialité n’est pas l’objet de Clark-Wilson, qui protège l’intégrité.",
-      "Faux : le modèle ajoute des contrôles ; il ne cherche pas la performance."
-     ]
-    }
-   ],
-   "sondage": false
-  },
-  {
-   "n": 12,
-   "qid": "Q12",
-   "page": 51,
-   "part": "PARTIE 2 · INTÉGRITÉ",
-   "retenir": "Refusés : 1, 2, 5, 6. Permis : 3 et 4. Mémo : Biba « lit vers le haut, écrit vers le bas », l’exact inverse de BLP.",
-   "but": "Appliquer no read down et no write up, et constater que Biba est l’inverse de BLP.",
-   "cyber": "",
-   "source": "K. J. Biba, « Integrity Considerations for Secure Computer Systems », MITRE MTR-3153 / ESD-TR-76-372, avril 1977",
-   "corr_page": 52,
-   "type": "multi",
-   "situation": "Niveaux d’intégrité : Haute (grand livre comptable validé), Moyenne (saisies des gestionnaires), Basse (relevés des tablettes, fichiers téléchargés). Sonia : Haute. Marc : Moyenne. Un conducteur : Basse.",
-   "consigne": "Répondez à chaque demande : 1 point par réponse exacte.",
-   "items": [
-    {
-     "txt": "Sonia (Haute) lit les relevés des tablettes (Basse).",
-     "opts": [
-      "PERMIS",
-      "REFUSÉ, no read down",
-      "REFUSÉ, no write up",
-      "REFUSÉ, niveau de confidentialité insuffisant"
-     ],
-     "key": 1,
-     "ex": "Lecture : intégrité de l’objet (Basse) ≥ celle du sujet (Haute) ? Faux. No read down."
-    },
-    {
-     "txt": "Marc (Moyenne) écrit dans le grand livre (Haute).",
-     "opts": [
-      "PERMIS",
-      "REFUSÉ, no read down",
-      "REFUSÉ, no write up",
-      "PERMIS, car Marc est gestionnaire"
-     ],
-     "key": 2,
-     "ex": "Écriture : intégrité de l’objet (Haute) ≤ celle du sujet (Moyenne) ? Faux. No write up."
-    },
-    {
-     "txt": "Sonia (Haute) lit le grand livre (Haute).",
-     "opts": [
-      "REFUSÉ, no read down",
-      "PERMIS",
-      "REFUSÉ, no write up",
-      "REFUSÉ, sauf accord du propriétaire"
-     ],
-     "key": 1,
-     "ex": "Haute ≥ Haute : vrai."
-    },
-    {
-     "txt": "Un conducteur (Basse) lit le grand livre (Haute).",
-     "opts": [
-      "PERMIS",
-      "REFUSÉ, no read down",
-      "REFUSÉ, no write up",
-      "REFUSÉ, car le grand livre est confidentiel"
-     ],
-     "key": 0,
-     "ex": "Haute ≥ Basse : vrai. Lecture vers le haut : il lit du fiable."
-    },
-    {
-     "txt": "Marc (Moyenne) lit un fichier téléchargé sur le Web (Basse).",
-     "opts": [
-      "PERMIS",
-      "REFUSÉ, no write up",
-      "REFUSÉ, no read down",
-      "PERMIS après un antivirus"
-     ],
-     "key": 2,
-     "ex": "Basse ≥ Moyenne ? Faux. No read down : le fichier pourrait polluer les saisies."
-    },
-    {
-     "txt": "Un conducteur (Basse) écrit dans les saisies des gestionnaires (Moyenne).",
-     "opts": [
-      "REFUSÉ, no write up",
-      "PERMIS",
-      "REFUSÉ, no read down",
-      "PERMIS, car il est salarié"
-     ],
-     "key": 0,
-     "ex": "Écriture : Moyenne ≤ Basse ? Faux. No write up."
-    }
-   ]
-  },
-  {
-   "n": 13,
-   "qid": "Q13",
-   "page": 53,
-   "part": "PARTIE 2 · INTÉGRITÉ",
-   "retenir": "Un droit = (utilisateur, procédure certifiée, donnée). Le contrôle IVP détecte ce que les TP n’ont pas empêché.",
-   "but": "Comprendre qu’on autorise un couple (programme, donnée), pas un droit libre d’écriture.",
-   "cyber": "Le triplet (utilisateur, TP, CDI) borne ce qu’un compte volé peut faire : l’attaquant ne peut lancer que les TP de sa victime. Faute évitée : donner un droit d’écriture libre sur une table.",
-   "source": "D. D. Clark & D. R. Wilson, « A Comparison of Commercial and Military Computer Security Policies », IEEE Symposium on Security and Privacy, 1987, p. 184-194 ; exemple fictif (TransLor)",
-   "corr_page": 54,
-   "type": "multi",
-   "situation": "Le TMS de TransLor contient la table « Factures » (CDI). Les saisies brutes des tablettes sont des UDI. Procédures certifiées : TP1 « enregistrer une livraison », TP2 « émettre une facture », TP3 « corriger un tarif ». IVP : « total des factures = total comptable ». Droits : Léa peut lancer TP1 ; Sonia TP2 ; Marc TP1 et TP3.",
-   "consigne": "Répondez à chaque demande : 1 point par réponse exacte.",
-   "items": [
-    {
-     "txt": "Combien de triplets (utilisateur, TP, CDI) sont autorisés par les droits décrits ?",
-     "opts": [
-      "4",
-      "3",
-      "6",
-      "9"
-     ],
-     "key": 0,
-     "ex": "(Léa, TP1, Livraisons) ; (Sonia, TP2, Factures) ; (Marc, TP1, Livraisons) ; (Marc, TP3, Tarifs)."
-    },
-    {
-     "txt": "Léa modifie directement la table Factures avec un outil de base de données : autorisé ou refusé ?",
-     "opts": [
-      "AUTORISÉ : Léa est une utilisatrice déclarée du TMS et peut ouvrir la table",
-      "REFUSÉ : aucun triplet ne l’autorise, une modification directe contourne les TP",
-      "AUTORISÉ, à condition que l’IVP soit exécuté le soir même par un administrateur",
-      "REFUSÉ : Léa n’est pas propriétaire de la table"
-     ],
-     "key": 1,
-     "ex": "Dans Clark-Wilson, un CDI ne se modifie que par une procédure de transformation (TP)."
-    },
-    {
-     "txt": "Marc lance TP2 « émettre une facture » : autorisé ou refusé ?",
-     "opts": [
-      "AUTORISÉ : Marc est gestionnaire et dispose déjà de TP1 et TP3",
-      "AUTORISÉ : TP2 est une procédure certifiée donc sûre pour tous",
-      "REFUSÉ : le triplet (Marc, TP2, Factures) n’existe pas",
-      "REFUSÉ : TP2 est réservée aux administrateurs du TMS"
-     ],
-     "key": 2,
-     "ex": "Marc émet des tarifs, pas des factures : séparation des tâches implicite."
-    },
-    {
-     "txt": "À quoi sert l’IVP en fin de journée ?",
-     "opts": [
-      "À recalculer le total des factures et alerter si l’écart avec le total comptable n’est pas nul",
-      "À sauvegarder la table Factures et à vérifier que la copie est complète sur le serveur",
-      "À contrôler le mot de passe de chaque utilisateur et à désactiver les comptes inactifs",
-      "À supprimer les saisies de tablettes déjà traitées pour libérer de la place"
-     ],
-     "key": 0,
-     "ex": "Vérification d’intégrité : si l’écart n’est pas nul (par exemple une facture de 4 200 € absente du total comptable), alerte."
-    }
-   ]
-  },
-  {
-   "n": 14,
-   "qid": "Q14",
-   "page": 59,
-   "part": "PARTIE 3 · ADMINISTRATION DES DROITS",
-   "retenir": "DAC : le propriétaire décide.",
-   "but": "Reconnaître la définition du DAC.",
-   "cyber": "",
-   "source": "B. W. Lampson, « Protection », Princeton Conference on Information Sciences and Systems, 1971 ⚠ (références exactes à vérifier) ; U.S. DoD, « Trusted Computer System Evaluation Criteria » (Orange Book), CSC-STD-001-83, août 1983 ; DoD 5200.28-STD, décembre 1985",
-   "corr_page": 60,
-   "type": "single",
-   "situation": null,
-   "consigne": null,
-   "items": [
-    {
-     "txt": "Dans un modèle DAC, qui décide des droits d’accès à un dossier ?",
-     "opts": [
-      "Une autorité de sécurité centrale, quel que soit le propriétaire",
-      "Son propriétaire",
-      "Le rôle de la personne dans l’annuaire",
-      "L’heure et l’appareil de la personne"
-     ],
-     "key": 1,
-     "exopts": [
-      "Faux : c’est le MAC, où la politique est imposée par le système.",
-      "C’est la définition du DAC : le propriétaire décide discrétionnairement, souvent via l’ACL de l’objet.",
-      "Faux : c’est le RBAC, où les droits sont attachés aux fonctions.",
-      "Faux : c’est l’ABAC, où la décision dépend des attributs et du contexte."
-     ]
-    }
-   ],
-   "sondage": false
-  },
-  {
-   "n": 15,
-   "qid": "Q15",
-   "page": 61,
-   "part": "PARTIE 3 · ADMINISTRATION DES DROITS",
-   "retenir": "Le nombre d’autorisations non validées croît par multiplication.",
-   "but": "Chiffrer l’ampleur d’une dérive de droits.",
-   "cyber": "",
-   "source": "B. W. Lampson, « Protection », Princeton Conference on Information Sciences and Systems, 1971 ⚠ (références exactes à vérifier) ; U.S. DoD, « Trusted Computer System Evaluation Criteria » (Orange Book), CSC-STD-001-83, août 1983 ; DoD 5200.28-STD, décembre 1985",
-   "corr_page": 62,
-   "type": "single",
-   "situation": null,
-   "consigne": null,
-   "items": [
-    {
-     "txt": "Dans une autre PME, 10 responsables ont chacun créé 5 dossiers et ajouté en moyenne 2 personnes à chacun, sans validation. Combien d’autorisations n’ont jamais été validées ?",
-     "opts": [
-      "50 autorisations",
-      "17 autorisations",
-      "100 autorisations",
-      "20 autorisations"
-     ],
-     "key": 2,
-     "exopts": [
-      "Erreur : le facteur 2 (personnes ajoutées par dossier) est oublié. 10 × 5 = 50 dossiers, pas 50 autorisations.",
-      "Erreur : les nombres sont additionnés (10 + 5 + 2) au lieu d’être multipliés.",
-      "10 responsables × 5 dossiers × 2 personnes = 100. Chacune a été créée sans contrôle : c’est la surface à auditer.",
-      "Erreur : 10 × 2 = 20 oublie le nombre de dossiers par responsable."
-     ]
-    }
-   ],
-   "sondage": false
-  },
-  {
-   "n": 16,
-   "qid": "Q16",
-   "page": 64,
-   "part": "PARTIE 3 · ADMINISTRATION DES DROITS",
-   "retenir": "Chiffre clé : 360 autorisations non validées. Le DAC reste acceptable si les délégations sont encadrées, revues et journalisées.",
-   "but": "Mesurer la dérive des droits et choisir un premier contrôle réaliste.",
-   "cyber": "Une ACL que personne ne revoit est un droit que l’attaquant hérite d’un compte compromis : on évite la faute « partager sans trace ».",
-   "source": "B. W. Lampson, « Protection », Princeton Conference on Information Sciences and Systems, 1971 ⚠ (références exactes à vérifier) ; U.S. DoD, « Trusted Computer System Evaluation Criteria » (Orange Book), CSC-STD-001-83, août 1983 ; DoD 5200.28-STD, décembre 1985",
-   "corr_page": 65,
-   "type": "multi",
-   "situation": "Le partage « Exploitation » de TransLor contient le planning des tournées et les procédures. Chacun des 15 gestionnaires peut modifier librement les ACL des dossiers qu’il crée. En moyenne, un gestionnaire a créé 8 dossiers et y a ajouté 3 personnes.",
-   "consigne": "Répondez à chaque demande : 1 point par réponse exacte.",
-   "items": [
-    {
-     "txt": "Quel est le risque principal quand chaque gestionnaire modifie librement les ACL ?",
-     "opts": [
-      "Le serveur sature",
-      "Les noms de fichiers deviennent trop longs",
-      "Les sauvegardes échouent",
-      "Les droits s’accumulent sans que personne ne les valide"
-     ],
-     "key": 3,
-     "ex": "Dérive des privilèges : propagation, faible traçabilité, erreur humaine, fuite par copie."
-    },
-    {
-     "txt": "Quel contrôle est applicable dès demain par deux informaticiens ?",
-     "opts": [
-      "Interdire tout partage de dossier jusqu’à la prochaine revue des droits",
-      "Journaliser les changements d’ACL et alerter sur les comptes externes",
-      "Racheter un serveur de fichiers plus récent avec gestion centralisée",
-      "Former chaque gestionnaire pendant un an avant de rouvrir les partages"
-     ],
-     "key": 1,
-     "ex": "Le journal et l’alerte se mettent en place en quelques heures. Interdire tout partage bloque l’activité."
-    },
-    {
-     "txt": "Combien d’autorisations ont été créées sans aucune validation ? (15 gestionnaires, 8 dossiers chacun, 3 personnes par dossier)",
-     "opts": [
-      "120",
-      "360",
-      "26",
-      "45"
-     ],
-     "key": 1,
-     "ex": "15 × 8 = 120 dossiers ; 120 × 3 = 360 autorisations. 120 oublie le facteur 3 ; 26 additionne ; 45 oublie le nombre de dossiers."
-    },
-    {
-     "txt": "Quel contrôle mettez-vous en place en premier ?",
-     "opts": [
-      "La revue trimestrielle des droits, menée seule par la direction",
-      "Le ticket obligatoire pour chaque modification, à lui seul",
-      "La suppression de toutes les ACL existantes pour repartir de zéro",
-      "Le journal et l’alerte, rapides et sans gêne"
-     ],
-     "key": 3,
-     "ex": "Rapides, sans gêne, et ils révèlent l’ampleur réelle avant d’imposer le ticket ou la revue."
-    }
-   ]
-  },
-  {
-   "n": 17,
-   "qid": "Q17",
-   "page": 66,
-   "part": "PARTIE 3 · ADMINISTRATION DES DROITS",
-   "retenir": "DAC + revue + modèle plus strict pour le critique.",
-   "but": "Choisir un renforcement réaliste.",
-   "cyber": "",
-   "source": "B. W. Lampson, « Protection », Princeton Conference on Information Sciences and Systems, 1971 ⚠ (références exactes à vérifier) ; U.S. DoD, « Trusted Computer System Evaluation Criteria » (Orange Book), CSC-STD-001-83, août 1983 ; DoD 5200.28-STD, décembre 1985",
-   "corr_page": 67,
-   "type": "single",
-   "situation": null,
-   "consigne": null,
-   "items": [
-    {
-     "txt": "Dans une entreprise soumise à des obligations réglementaires, que recommande-t-on pour renforcer un partage de fichiers en DAC ?",
-     "opts": [
-      "Remplacer les ACL par un partage unique ouvert à tous les salariés, pour simplifier l’audit",
-      "Autoriser chaque propriétaire à transférer librement ses droits, pour garder la souplesse du DAC",
-      "Réduire la durée de conservation des journaux pour alléger la charge du serveur",
-      "Ajouter des rôles ou un contrôle obligatoire, avec des revues d’accès régulières"
-     ],
-     "key": 3,
-     "exopts": [
-      "Aggrave le risque : une base unique ouverte supprime toute séparation entre données sensibles et courantes.",
-      "C’est le DAC pur : le plus risqué, car la délégation échappe à tout contrôle.",
-      "On perd la traçabilité nécessaire à l’audit : la conservation est souvent une obligation.",
-      "On cumule gouvernance (modèle plus strict sur les données critiques) et détection (revue). C’est la pratique recommandée."
-     ]
-    }
-   ],
-   "sondage": false
-  },
-  {
-   "n": 18,
-   "qid": "Q18",
-   "page": 72,
-   "part": "PARTIE 4 · ADMINISTRATION PAR LES RÔLES",
-   "retenir": "On modifie le rôle, pas les comptes.",
-   "but": "Mesurer l’intérêt de l’administration par rôle.",
-   "cyber": "",
-   "source": "D. F. Ferraiolo & D. R. Kuhn, « Role-Based Access Controls », 15th National Computer Security Conference, 1992, p. 554-563 ; R. Sandhu, E. Coyne, H. Feinstein & C. Youman, « Role-Based Access Control Models », IEEE Computer 29(2), février 1996 ; ANSI/INCITS 359-2004, « Role Based Access Control » (adoptée le 11 février 2004 ; révisée en 2012)",
-   "corr_page": 73,
-   "type": "single",
-   "situation": null,
-   "consigne": null,
-   "items": [
-    {
-     "txt": "Dans RBAC, comment accorder une nouvelle permission aux 35 agents du rôle « Magasinier » ?",
-     "opts": [
-      "Ajouter la permission directement sur chacun des 35 comptes, un par un",
-      "Modifier le rôle une seule fois : la permission se répercute sur les 35 comptes",
-      "Modifier l’ACL de chaque fichier concerné pour y inscrire les 35 agents",
-      "Créer pour chaque agent un rôle personnel qui porte la nouvelle permission"
-     ],
-     "key": 1,
-     "exopts": [
-      "Revient à gérer des droits individuels, comme en DAC : lent et source d’oublis.",
-      "Administration centralisée : la modification se répercute sur les 35 agents. C’est l’intérêt du RBAC.",
-      "On revient à une gestion par objet : l’opération se répète pour chaque fichier.",
-      "On multiplie les rôles : c’est l’explosion de rôles, qui supprime l’intérêt du modèle."
-     ]
-    }
-   ],
-   "sondage": false
-  },
-  {
-   "n": 19,
-   "qid": "Q19",
-   "page": 76,
-   "part": "PARTIE 4 · ADMINISTRATION PAR LES RÔLES",
-   "retenir": "SoD : séparer initier, approuver, exécuter.",
-   "but": "Distinguer SoD et moindre privilège.",
-   "cyber": "",
-   "source": "D. F. Ferraiolo & D. R. Kuhn, « Role-Based Access Controls », 15th National Computer Security Conference, 1992, p. 554-563 ; R. Sandhu, E. Coyne, H. Feinstein & C. Youman, « Role-Based Access Control Models », IEEE Computer 29(2), février 1996 ; ANSI/INCITS 359-2004, « Role Based Access Control » (adoptée le 11 février 2004 ; révisée en 2012)",
-   "corr_page": 77,
-   "type": "single",
-   "situation": null,
-   "consigne": null,
-   "items": [
-    {
-     "txt": "Dans une agence, personne ne peut à la fois créer un bon de commande et le valider. Quel principe cette règle applique-t-elle ?",
-     "opts": [
-      "La séparation des tâches (SoD) : initier et approuver sont confiés à deux personnes différentes",
-      "Le moindre privilège : chacun n’a que les droits nécessaires à sa mission",
-      "Le Just-in-Time : les droits ne sont accordés que pour une durée limitée",
-      "La défense en profondeur : plusieurs contrôles se superposent sur la même ressource"
-     ],
-     "key": 0,
-     "exopts": [
-      "Initier et approuver sont deux rôles incompatibles : un seul acteur ne contrôle pas lui-même ce qu’il fait.",
-      "Il limite l’étendue des droits d’un rôle ; la règle ici interdit un cumul de rôles, c’est une autre notion.",
-      "Il concerne la durée des droits, pas leur incompatibilité.",
-      "Principe général de superposition ; il ne dit pas qu’une même personne ne peut pas cumuler deux fonctions."
-     ]
-    }
-   ],
-   "sondage": false
-  },
-  {
-   "n": 20,
-   "qid": "Q20",
-   "page": 78,
-   "part": "PARTIE 4 · ADMINISTRATION PAR LES RÔLES",
-   "retenir": "Un rôle trop large casse le moindre privilège. Les croix sont un exemple : d’autres matrices sont justes si elles sont justifiées.",
-   "but": "Construire une matrice de rôles et mesurer le gain de l’administration par rôles.",
-   "cyber": "",
-   "source": "D. F. Ferraiolo & D. R. Kuhn, « Role-Based Access Controls », 15th National Computer Security Conference, 1992, p. 554-563 ; R. Sandhu, E. Coyne, H. Feinstein & C. Youman, « Role-Based Access Control Models », IEEE Computer 29(2), février 1996 ; ANSI/INCITS 359-2004, « Role Based Access Control » (adoptée le 11 février 2004 ; révisée en 2012)",
-   "corr_page": 79,
-   "type": "multi",
-   "situation": "Le TMS de TransLor compte 120 utilisateurs et 4 rôles : Conducteur, Gestionnaire, Comptable, Responsable d’exploitation. Permissions : consulter une tournée ; créer une tournée ; modifier une tournée ; saisir une livraison ; valider la clôture d’une tournée ; émettre une facture ; modifier un tarif ; extraire les rapports d’exploitation.",
-   "consigne": "Répondez à chaque demande : 1 point par réponse exacte.",
-   "items": [
-    {
-     "txt": "Combien de croix compte la matrice rôles × permissions attendue (moindre privilège), sur 32 cases ?",
-     "opts": [
-      "14",
-      "8",
-      "20",
-      "32"
-     ],
-     "key": 0,
-     "ex": "Conducteur 2, Gestionnaire 4, Comptable 3, Responsable 5 : 14 croix sur 32 cases."
-    },
-    {
-     "txt": "Sans rôles, combien de cases à gérer (120 utilisateurs × 8 permissions) ?",
-     "opts": [
-      "128",
-      "480",
-      "152",
-      "960"
-     ],
-     "key": 3,
-     "ex": "120 × 8 = 960."
-    },
-    {
-     "txt": "Avec rôles, combien d’éléments (4 × 8 cases + 120 affectations) ?",
-     "opts": [
-      "960",
-      "128",
-      "152",
-      "32"
-     ],
-     "key": 2,
-     "ex": "4 × 8 + 120 = 152, soit environ 15,8 % de 960 : réduction de 84 %."
-    },
-    {
-     "txt": "Léa passe conductrice → gestionnaire : combien d’opérations avec rôles ?",
-     "opts": [
-      "8 : une par permission",
-      "4 : une par rôle",
-      "1 : changer son affectation de rôle",
-      "960 : tout recalculer"
-     ],
-     "key": 2,
-     "ex": "Avec rôles : 1 opération, contre jusqu’à 8 cases sans rôles."
-    }
-   ]
-  },
-  {
-   "n": 21,
-   "qid": "Q21",
-   "page": 80,
-   "part": "PARTIE 4 · ADMINISTRATION PAR LES RÔLES",
-   "retenir": "SoD : séparer initier, approuver et exécuter. Quand l’équipe est petite, on compense par un contrôle indépendant du système.",
-   "but": "Appliquer la séparation des tâches au cas de fraude du fil rouge.",
-   "cyber": "",
-   "source": "D. F. Ferraiolo & D. R. Kuhn, « Role-Based Access Controls », 15th National Computer Security Conference, 1992, p. 554-563 ; R. Sandhu, E. Coyne, H. Feinstein & C. Youman, « Role-Based Access Control Models », IEEE Computer 29(2), février 1996 ; ANSI/INCITS 359-2004, « Role Based Access Control » (adoptée le 11 février 2004 ; révisée en 2012)",
-   "corr_page": 81,
-   "type": "multi",
-   "situation": "Chez TransLor, Sonia (comptable) peut créer un fournisseur, modifier son RIB et valider le paiement. Un faux courriel demande un changement de RIB : 18 400 € sont virés vers un compte frauduleux. La marge annuelle est d’environ 280 k€.",
-   "consigne": "Répondez à chaque demande : 1 point par réponse exacte.",
-   "items": [
-    {
-     "txt": "Quel principe la situation (Sonia crée le fournisseur, change le RIB et valide le paiement) viole-t-elle ?",
-     "opts": [
-      "La séparation des tâches",
-      "Le moindre privilège seul",
-      "La disponibilité",
-      "La non-répudiation"
-     ],
-     "key": 0,
-     "ex": "Une seule personne initie et exécute : aucun regard extérieur."
-    },
-    {
-     "txt": "Quelle règle de séparation des tâches est la plus précise ?",
-     "opts": [
-      "Les comptables doivent rester prudents et vérifier chaque courriel avant de payer",
-      "Les rôles « Gestion des fournisseurs » et « Validation des paiements » sont incompatibles pour une même personne",
-      "Sonia doit refuser systématiquement les faux courriels qu’elle reçoit",
-      "Tout paiement supérieur à 10 000 € doit être signalé à la direction après coup"
-     ],
-     "key": 1,
-     "ex": "Règle des quatre yeux : tout changement de RIB est approuvé par une autre personne."
-    },
-    {
-     "txt": "Quel contrôle compensatoire convient à une petite équipe (2 informaticiens, pas de RSSI) ?",
-     "opts": [
-      "Un antivirus plus récent installé sur tous les postes de la comptabilité",
-      "Un mot de passe plus long, renouvelé tous les mois, pour le compte de Sonia",
-      "Un rappel téléphonique au numéro connu du fournisseur avant tout paiement vers un RIB modifié",
-      "Un pare-feu supplémentaire à l’entrée du réseau de l’entreprise"
-     ],
-     "key": 2,
-     "ex": "Rappel au numéro connu, journalisation des changements de RIB, revue hebdomadaire par la direction."
-    },
-    {
-     "txt": "Quel poids représente la fraude (18 400 €) dans la marge annuelle de 280 000 € ?",
-     "opts": [
-      "Environ 66 %",
-      "Environ 6,6 %",
-      "Environ 0,66 %",
-      "Environ 15 %"
-     ],
-     "key": 1,
-     "ex": "18 400 / 280 000 ≈ 6,6 %. Seuil de 10 % : 28 000 € ; deux fraudes identiques (36 800 €) le dépassent."
-    }
-   ]
-  },
-  {
-   "n": 22,
-   "qid": "Q22",
-   "page": 82,
-   "part": "PARTIE 4 · ADMINISTRATION PAR LES RÔLES",
-   "retenir": "La hiérarchie réduit les liens ; chaque dimension ajoutée aux rôles multiplie leur nombre. Au-delà, on passe aux attributs.",
-   "but": "Mesurer le gain de la hiérarchie et reconnaître l’explosion de rôles.",
-   "cyber": "",
-   "source": "D. F. Ferraiolo & D. R. Kuhn, « Role-Based Access Controls », 15th National Computer Security Conference, 1992, p. 554-563 ; R. Sandhu, E. Coyne, H. Feinstein & C. Youman, « Role-Based Access Control Models », IEEE Computer 29(2), février 1996 ; ANSI/INCITS 359-2004, « Role Based Access Control » (adoptée le 11 février 2004 ; révisée en 2012)",
-   "corr_page": 83,
-   "type": "multi",
-   "situation": "TransLor ouvre trois agences : Nancy, Metz et Épinal. Hiérarchie : Responsable d’exploitation ⊃ Gestionnaire ⊃ Conducteur (un rôle hérite de celui du dessous). Permissions propres : Conducteur : consulter une tournée, saisir une livraison. Gestionnaire : créer et modifier une tournée. Responsable : valider la clôture, extraire les rapports.",
-   "consigne": "Répondez à chaque demande : 1 point par réponse exacte.",
-   "items": [
-    {
-     "txt": "Combien de permissions effectives pour le Responsable d’exploitation (propres + héritées) ?",
-     "opts": [
-      "2",
-      "4",
-      "8",
-      "6"
-     ],
-     "key": 3,
-     "ex": "Responsable : 2 propres + 4 héritées (Gestionnaire 4 : 2 propres + 2 de Conducteur) = 6."
-    },
-    {
-     "txt": "Combien de liens permission → rôle sans hiérarchie (tout recopié) ?",
-     "opts": [
-      "6",
-      "8",
-      "12",
-      "4"
-     ],
-     "key": 2,
-     "ex": "2 + 4 + 6 = 12 liens."
-    },
-    {
-     "txt": "Combien de liens avec hiérarchie (propres + liens d’héritage) ?",
-     "opts": [
-      "12",
-      "8",
-      "6",
-      "10"
-     ],
-     "key": 1,
-     "ex": "6 propres + 2 liens d’héritage = 8 : gain de 4 sur 12, soit 33 %."
-    },
-    {
-     "txt": "Un rôle par fonction et par agence (3 fonctions × 3 agences), puis « jour » et « nuit » : combien de rôles ?",
-     "opts": [
-      "9",
-      "6",
-      "12",
-      "18"
-     ],
-     "key": 3,
-     "ex": "3 × 3 = 9 rôles ; × 2 = 18. C’est l’explosion de rôles."
-    },
-    {
-     "txt": "Que proposez-vous pour éviter cette explosion ?",
-     "opts": [
-      "Un rôle par personne, pour affiner les droits de chacun",
-      "Supprimer la hiérarchie des rôles, qui complique la lecture des droits",
-      "Un rôle par agence, avec une variante jour et une variante nuit",
-      "3 rôles de base ; l’agence et l’horaire portés par des attributs"
-     ],
-     "key": 3,
-     "ex": "On combine RBAC et ABAC : Gestionnaire + condition « même agence » + condition « heure ouvrée »."
-    }
-   ]
-  },
-  {
-   "n": 23,
-   "qid": "Q23",
-   "page": 86,
-   "part": "PARTIE 4 · ADMINISTRATION PAR LES RÔLES",
-   "retenir": "Un rôle senior hérite des permissions du rôle de base.",
-   "but": "Comprendre l’héritage de rôles.",
-   "cyber": "",
-   "source": "D. F. Ferraiolo & D. R. Kuhn, « Role-Based Access Controls », 15th National Computer Security Conference, 1992, p. 554-563 ; R. Sandhu, E. Coyne, H. Feinstein & C. Youman, « Role-Based Access Control Models », IEEE Computer 29(2), février 1996 ; ANSI/INCITS 359-2004, « Role Based Access Control » (adoptée le 11 février 2004 ; révisée en 2012)",
-   "corr_page": 87,
-   "type": "single",
-   "situation": null,
-   "consigne": null,
-   "items": [
-    {
-     "txt": "Dans une hiérarchie de rôles, le rôle « Responsable » hérite du rôle « Gestionnaire ». Une nouvelle permission est ajoutée au rôle « Gestionnaire ». Que se passe-t-il ?",
-     "opts": [
-      "Seuls les gestionnaires la reçoivent",
-      "Seuls les responsables la reçoivent",
-      "Les gestionnaires et les responsables la reçoivent",
-      "Personne, il faut la ressaisir pour chaque utilisateur"
-     ],
-     "key": 2,
-     "exopts": [
-      "Faux : un rôle senior hérite des permissions du rôle de base.",
-      "Faux : c’est l’inverse, la permission part du rôle de base.",
-      "L’héritage fait remonter la permission : le responsable possède tout ce que possède le gestionnaire.",
-      "Faux : c’est précisément ce que le RBAC évite."
-     ]
-    }
-   ],
-   "sondage": false
-  },
-  {
-   "n": 24,
-   "qid": "Q24",
-   "page": 88,
-   "part": "PARTIE 4 · ADMINISTRATION PAR LES RÔLES",
-   "retenir": "Pas de SoD possible : contrôle compensatoire indépendant.",
-   "but": "Savoir compenser quand la SoD n’est pas possible.",
-   "cyber": "",
-   "source": "D. F. Ferraiolo & D. R. Kuhn, « Role-Based Access Controls », 15th National Computer Security Conference, 1992, p. 554-563 ; R. Sandhu, E. Coyne, H. Feinstein & C. Youman, « Role-Based Access Control Models », IEEE Computer 29(2), février 1996 ; ANSI/INCITS 359-2004, « Role Based Access Control » (adoptée le 11 février 2004 ; révisée en 2012)",
-   "corr_page": 89,
-   "type": "single",
-   "situation": null,
-   "consigne": null,
-   "items": [
-    {
-     "txt": "Une très petite entreprise de 6 personnes n’a qu’un seul comptable pour émettre et valider les paiements. Que faire quand la séparation des tâches est impossible ?",
-     "opts": [
-      "Donner un second compte au comptable pour qu’il émette depuis l’un et valide depuis l’autre",
-      "Faire confiance à la personne la plus ancienne dans l’entreprise et s’en tenir là",
-      "Désactiver la validation pour les petits montants afin de ne pas ralentir le travail",
-      "Ajouter un contrôle indépendant, comme une revue mensuelle des paiements par le dirigeant"
-     ],
-     "key": 3,
-     "exopts": [
-      "Faux : c’est toujours la même personne. La séparation est fictive.",
-      "Faux : la confiance ne remplace pas un contrôle, surtout face aux faux courriels.",
-      "Faux : on ouvre une brèche exploitable par fractionnement des paiements.",
-      "Un contrôle compensatoire réduit le risque quand on ne peut pas séparer les rôles."
-     ]
-    }
-   ],
-   "sondage": false
-  },
-  {
-   "n": 25,
-   "qid": "Q25",
-   "page": 93,
    "part": "PARTIE 5 · POLITIQUE IMPOSÉE PAR LE SYSTÈME",
    "retenir": "En MAC, l’utilisateur ne change pas les labels.",
    "but": "Opposer MAC et DAC.",
    "cyber": "",
    "source": "U.S. DoD, « Trusted Computer System Evaluation Criteria » (Orange Book), CSC-STD-001-83, août 1983 ; DoD 5200.28-STD, décembre 1985 ; Documentation SELinux et AppArmor (projets Linux) ⚠ (dates et versions à vérifier)",
-   "corr_page": 94,
+   "corr_page": 14,
    "type": "single",
    "situation": null,
    "consigne": null,
@@ -1071,15 +68,15 @@
    "sondage": false
   },
   {
-   "n": 26,
-   "qid": "Q26",
-   "page": 95,
+   "n": 3,
+   "qid": "Q03",
+   "page": 16,
    "part": "PARTIE 5 · POLITIQUE IMPOSÉE PAR LE SYSTÈME",
    "retenir": "Il faut tous les compartiments de l’objet.",
    "but": "Appliquer la dominance avec compartiments.",
    "cyber": "",
    "source": "U.S. DoD, « Trusted Computer System Evaluation Criteria » (Orange Book), CSC-STD-001-83, août 1983 ; DoD 5200.28-STD, décembre 1985 ; Documentation SELinux et AppArmor (projets Linux) ⚠ (dates et versions à vérifier)",
-   "corr_page": 96,
+   "corr_page": 17,
    "type": "single",
    "situation": null,
    "consigne": null,
@@ -1104,15 +101,15 @@
    "sondage": false
   },
   {
-   "n": 27,
-   "qid": "Q27",
-   "page": 99,
+   "n": 4,
+   "qid": "Q04",
+   "page": 20,
    "part": "PARTIE 5 · POLITIQUE IMPOSÉE PAR LE SYSTÈME",
    "retenir": "MAC limite les dégâts d’une compromission.",
    "but": "Comprendre l’apport pratique du MAC.",
    "cyber": "",
    "source": "U.S. DoD, « Trusted Computer System Evaluation Criteria » (Orange Book), CSC-STD-001-83, août 1983 ; DoD 5200.28-STD, décembre 1985 ; Documentation SELinux et AppArmor (projets Linux) ⚠ (dates et versions à vérifier)",
-   "corr_page": 100,
+   "corr_page": 21,
    "type": "single",
    "situation": null,
    "consigne": null,
@@ -1137,15 +134,15 @@
    "sondage": false
   },
   {
-   "n": 28,
-   "qid": "Q28",
-   "page": 101,
+   "n": 5,
+   "qid": "Q05",
+   "page": 22,
    "part": "PARTIE 5 · POLITIQUE IMPOSÉE PAR LE SYSTÈME",
    "retenir": "Permis : 1, 3, 5, 6. Refusés : 2 (niveau), 4 (compartiment). Deux conditions simultanées : niveau suffisant ET tous les compartiments.",
    "but": "Appliquer la dominance : niveau ET compartiments.",
    "cyber": "",
    "source": "U.S. DoD, « Trusted Computer System Evaluation Criteria » (Orange Book), CSC-STD-001-83, août 1983 ; DoD 5200.28-STD, décembre 1985 ; Documentation SELinux et AppArmor (projets Linux) ⚠ (dates et versions à vérifier)",
-   "corr_page": 102,
+   "corr_page": 23,
    "type": "multi",
    "situation": "Sujets : Marc (Confidentiel, {Exploitation}) ; Sonia (Confidentiel, {Finance}) ; Léa (Interne, {Exploitation}) ; la directrice (Secret, {RH, Finance, Exploitation}). Objets : Planning tournées (Interne, {Exploitation}) ; Tarifs clients (Confidentiel, {Exploitation}) ; Bilan (Confidentiel, {Finance}) ; Procédures chauffeurs (Public, {}).",
    "consigne": "Répondez à chaque demande : 1 point par réponse exacte.",
@@ -1219,15 +216,15 @@
    ]
   },
   {
-   "n": 29,
-   "qid": "Q29",
-   "page": 103,
+   "n": 6,
+   "qid": "Q06",
+   "page": 24,
    "part": "PARTIE 5 · POLITIQUE IMPOSÉE PAR LE SYSTÈME",
    "retenir": "Objet sans compartiment : seul le niveau compte.",
    "but": "Maîtriser le cas de l’ensemble vide.",
    "cyber": "",
    "source": "U.S. DoD, « Trusted Computer System Evaluation Criteria » (Orange Book), CSC-STD-001-83, août 1983 ; DoD 5200.28-STD, décembre 1985 ; Documentation SELinux et AppArmor (projets Linux) ⚠ (dates et versions à vérifier)",
-   "corr_page": 104,
+   "corr_page": 25,
    "type": "single",
    "situation": null,
    "consigne": null,
@@ -1246,6 +243,1009 @@
       "Faux : avoir plus de compartiments n’est jamais un obstacle à la lecture.",
       "Secret ≥ Public, et {} ⊆ {RH, Finance}. Les deux conditions sont réunies.",
       "Faux : le propriétaire n’intervient pas en MAC."
+     ]
+    }
+   ],
+   "sondage": false
+  },
+  {
+   "n": 7,
+   "qid": "Q07",
+   "page": 28,
+   "part": "PARTIE 1 · CONFIDENTIALITÉ",
+   "retenir": "Lecture permise seulement si niveau du sujet ≥ niveau de l’objet.",
+   "but": "Appliquer NRU à un cas simple.",
+   "cyber": "",
+   "source": "D. E. Bell & L. J. LaPadula, « Secure Computer System: Unified Exposition and Multics Interpretation », MITRE MTR-2997 rév. 1 (ESD-TR-75-306), mars 1976 ; D. E. Bell, « Looking Back at the Bell-La Padula Model », ACSAC 2005",
+   "corr_page": 29,
+   "type": "single",
+   "situation": null,
+   "consigne": null,
+   "items": [
+    {
+     "txt": "Hugo, conducteur habilité Interne, veut lire le tableau des marges classé Confidentiel. Que décide Bell-LaPadula ?",
+     "opts": [
+      "Permis : Hugo est un salarié de l’entreprise",
+      "Refusé : NWD, écriture vers le bas",
+      "Refusé : NRU, lecture vers le haut",
+      "Permis si le propriétaire du tableau l’autorise"
+     ],
+     "key": 2,
+     "exopts": [
+      "Faux : être salarié ne suffit pas. BLP compare les niveaux, pas le statut.",
+      "Faux : Hugo ne veut pas écrire, il veut lire. NWD ne concerne que l’écriture.",
+      "Hugo est Interne (niveau 1), le tableau est Confidentiel (niveau 2). Lire exige niveau du sujet ≥ niveau de l’objet : 1 ≥ 2 est faux. C’est le cas typique de NRU.",
+      "Faux : la propriété discrétionnaire s’ajoute aux niveaux, elle ne les remplace pas. Les deux conditions doivent être vraies."
+     ]
+    }
+   ],
+   "sondage": false
+  },
+  {
+   "n": 8,
+   "qid": "Q08",
+   "page": 31,
+   "part": "PARTIE 1 · CONFIDENTIALITÉ",
+   "retenir": "Écriture permise seulement si niveau de l’objet ≥ niveau du sujet.",
+   "but": "Reconnaître la fuite que NWD empêche.",
+   "cyber": "",
+   "source": "D. E. Bell & L. J. LaPadula, « Secure Computer System: Unified Exposition and Multics Interpretation », MITRE MTR-2997 rév. 1 (ESD-TR-75-306), mars 1976 ; D. E. Bell, « Looking Back at the Bell-La Padula Model », ACSAC 2005",
+   "corr_page": 32,
+   "type": "single",
+   "situation": null,
+   "consigne": null,
+   "items": [
+    {
+     "txt": "Inès, habilitée Secret, veut copier un extrait du plan stratégique dans le dossier « Offres d’emploi » (Public). Que décide BLP ?",
+     "opts": [
+      "Refusé : NWD, écriture vers le bas",
+      "Permis : Inès a le niveau le plus élevé",
+      "Refusé : NRU, lecture vers le haut",
+      "Permis si elle retire les noms propres"
+     ],
+     "key": 0,
+     "exopts": [
+      "Inès est Secret (3), le dossier est Public (0). Écrire exige niveau de l’objet ≥ niveau du sujet : 0 ≥ 3 est faux. NWD bloque la fuite du secret vers un lieu public.",
+      "Faux : c’est justement parce qu’elle a un niveau élevé que la copie vers le bas est dangereuse.",
+      "Faux : Inès lit à son niveau ou plus bas. NRU n’est pas en cause.",
+      "Faux : BLP ne regarde pas le contenu. Déclassifier demande un sujet de confiance et une procédure."
+     ]
+    }
+   ],
+   "sondage": false
+  },
+  {
+   "n": 9,
+   "qid": "Q09",
+   "page": 38,
+   "part": "PARTIE 1 · CONFIDENTIALITÉ",
+   "retenir": "BLP : une référence solide, un déploiement rare en entreprise civile.",
+   "but": "Situer BLP honnêtement : réel, mais de niche.",
+   "cyber": "Choisir un mécanisme proportionné au risque évite deux fautes : n’en mettre aucun, ou en imposer un impossible à administrer, que l’on finit par contourner.",
+   "source": "Red Hat, « Using SELinux », RHEL 10, section Multi-Level Security (MLS) ⚠ (lien exact à vérifier) ; production de l’auteur",
+   "corr_page": 39,
+   "type": "single",
+   "situation": null,
+   "consigne": null,
+   "items": [
+    {
+     "txt": "Une PME de transport (120 salariés, aucune donnée classifiée de défense) hésite à déployer un système MLS fondé sur BLP. Quel avis est le plus réaliste ?",
+     "opts": [
+      "Indispensable : BLP est la seule méthode prouvée pour protéger des données confidentielles",
+      "Surdimensionné : on retient l’étiquetage et le cloisonnement, BLP restant une référence",
+      "Obligatoire : la directive NIS2 impose un modèle MLS aux transporteurs",
+      "Inutile : plus aucun système réel n’utilise BLP depuis les années 1990"
+     ],
+     "key": 1,
+     "exopts": [
+      "Faux : BLP est prouvé pour la confidentialité, mais il ne protège pas l’intégrité et reste lourd. D’autres modèles et contrôles couvrent les besoins d’une PME.",
+      "Le MLS est lourd et conçu pour des environnements classifiés ; la PME gagne plus avec des étiquettes, des rôles et un contrôle des sorties de données.",
+      "Faux : NIS2 exige une maîtrise démontrable des accès, elle ne choisit aucun modèle.",
+      "Faux : des systèmes certifiés (SELinux MLS, Solaris Trusted Extensions) reprennent ses règles, surtout dans la défense."
+     ]
+    }
+   ],
+   "sondage": false
+  },
+  {
+   "n": 10,
+   "qid": "Q10",
+   "page": 40,
+   "part": "PARTIE 1 · CONFIDENTIALITÉ",
+   "retenir": "BLP laisse écrire vers le haut : il faut un modèle d’intégrité en complément.",
+   "but": "Repérer la limite de BLP : l’intégrité.",
+   "cyber": "",
+   "source": "D. E. Bell & L. J. LaPadula, « Secure Computer System: Unified Exposition and Multics Interpretation », MITRE MTR-2997 rév. 1 (ESD-TR-75-306), mars 1976 ; D. E. Bell, « Looking Back at the Bell-La Padula Model », ACSAC 2005",
+   "corr_page": 41,
+   "type": "single",
+   "situation": null,
+   "consigne": null,
+   "items": [
+    {
+     "txt": "Omar, habilité Interne, ajoute une ligne dans le journal des incidents classé Confidentiel. Que dit BLP, et que faut-il en penser ?",
+     "opts": [
+      "Permis par BLP, mais cela pose un problème d’intégrité",
+      "Refusé par BLP : un Interne ne touche pas au Confidentiel",
+      "Permis, et cela ne pose aucun problème",
+      "Refusé par NWD, écriture vers le bas"
+     ],
+     "key": 0,
+     "exopts": [
+      "Écrire exige niveau de l’objet ≥ niveau du sujet : 2 ≥ 1 est vrai. BLP autorise. Mais un sujet de bas niveau peut ainsi dégrader un journal de haut niveau : BLP ne protège pas l’intégrité.",
+      "Faux : BLP interdit la lecture vers le haut, pas l’écriture vers le haut.",
+      "Faux : autoriser n’importe quel employé à écrire dans un journal sensible est un risque d’intégrité.",
+      "Faux : le journal est au-dessus d’Omar, pas en dessous. Ce n’est pas une écriture vers le bas."
+     ]
+    }
+   ],
+   "sondage": false
+  },
+  {
+   "n": 11,
+   "qid": "Q11",
+   "page": 42,
+   "part": "PARTIE 1 · CONFIDENTIALITÉ",
+   "retenir": "Tranquillité : un niveau attribué reste fixe.",
+   "but": "Distinguer la tranquillité des deux interdits.",
+   "cyber": "",
+   "source": "D. E. Bell & L. J. LaPadula, « Secure Computer System: Unified Exposition and Multics Interpretation », MITRE MTR-2997 rév. 1 (ESD-TR-75-306), mars 1976 ; D. E. Bell, « Looking Back at the Bell-La Padula Model », ACSAC 2005",
+   "corr_page": 43,
+   "type": "single",
+   "situation": null,
+   "consigne": null,
+   "items": [
+    {
+     "txt": "En pleine session, Inès (Confidentiel) demande au système de passer son propre niveau à Secret pour ouvrir un document. Quelle propriété de BLP s’y oppose ?",
+     "opts": [
+      "La propriété étoile : un sujet ne peut pas écrire vers un niveau inférieur à son niveau actuel",
+      "La propriété de sécurité simple : pas de lecture vers un niveau supérieur au sien",
+      "La séparation des tâches : une même personne ne peut pas à la fois demander et approuver",
+      "La tranquillité : les niveaux des sujets et des objets sont fixés et ne changent pas en cours de session"
+     ],
+     "key": 3,
+     "exopts": [
+      "Elle encadre les écritures. Ici, Inès ne veut pas écrire : elle cherche à modifier son niveau.",
+      "C’est en effet pour lire qu’Inès voudrait monter, mais cette propriété compare les niveaux ; elle n’interdit pas, en elle-même, le changement de niveau en cours de session.",
+      "Notion de Clark-Wilson et de RBAC ; elle ne fait pas partie de BLP et ne règle pas un changement de niveau.",
+      "La tranquillité fige les niveaux des sujets et des objets pendant le fonctionnement : un sujet ne peut pas monter son propre niveau pour contourner les règles."
+     ]
+    }
+   ],
+   "sondage": false
+  },
+  {
+   "n": 12,
+   "qid": "Q12",
+   "page": 44,
+   "part": "PARTIE 1 · CONFIDENTIALITÉ",
+   "retenir": "Permis : 1, 3, 5. Refusés : 2 (NRU), 4 et 6 (NWD). Méthode : placer sujet et objet sur l’échelle, appliquer la règle, citer la règle.",
+   "but": "Appliquer NRU et NWD sans erreur, en citant à chaque fois la règle.",
+   "cyber": "",
+   "source": "D. E. Bell & L. J. LaPadula, « Secure Computer System: Unified Exposition and Multics Interpretation », MITRE MTR-2997 rév. 1 (ESD-TR-75-306), mars 1976 ; D. E. Bell, « Looking Back at the Bell-La Padula Model », ACSAC 2005",
+   "corr_page": 45,
+   "type": "multi",
+   "situation": "Niveaux : Public (0) < Interne (1) < Confidentiel (2) < Secret (3). Léa (conductrice) : Interne. Marc (gestionnaire) : Confidentiel. La directrice : Secret. Objets : plaquette (Public), planning des tournées (Interne), contrats clients (Confidentiel), plan stratégique (Secret).",
+   "consigne": "Répondez à chaque demande : 1 point par réponse exacte.",
+   "items": [
+    {
+     "txt": "Léa lit le planning des tournées.",
+     "opts": [
+      "REFUSÉ, règle NRU (lecture vers le haut)",
+      "REFUSÉ, règle NWD (écriture vers le bas)",
+      "REFUSÉ, aucune règle BLP mais le propriétaire doit valider",
+      "PERMIS"
+     ],
+     "key": 3,
+     "ex": "Léa : Interne (1) ; planning : Interne (1). Lecture : 1 ≥ 1, vrai."
+    },
+    {
+     "txt": "Léa lit les contrats clients.",
+     "opts": [
+      "PERMIS",
+      "REFUSÉ, règle NWD (écriture vers le bas)",
+      "REFUSÉ, règle NRU (lecture vers le haut)",
+      "PERMIS, car Léa est salariée"
+     ],
+     "key": 2,
+     "ex": "Contrats : niveau 2. Lecture : 1 ≥ 2, faux. NRU."
+    },
+    {
+     "txt": "Marc lit le planning des tournées.",
+     "opts": [
+      "REFUSÉ, règle NRU (lecture vers le haut)",
+      "REFUSÉ, règle NWD (écriture vers le bas)",
+      "REFUSÉ, il doit d’abord demander au propriétaire",
+      "PERMIS"
+     ],
+     "key": 3,
+     "ex": "Marc : Confidentiel (2) ; planning : 1. Lecture : 2 ≥ 1, vrai (lecture vers le bas)."
+    },
+    {
+     "txt": "Marc écrit dans le planning des tournées.",
+     "opts": [
+      "PERMIS",
+      "REFUSÉ, règle NWD (écriture vers le bas)",
+      "REFUSÉ, règle NRU (lecture vers le haut)",
+      "PERMIS, car il est gestionnaire"
+     ],
+     "key": 1,
+     "ex": "Écriture : niveau objet (1) ≥ niveau sujet (2) ? Faux. NWD : Marc pourrait y recopier du Confidentiel."
+    },
+    {
+     "txt": "Léa écrit un compte rendu dans le plan stratégique.",
+     "opts": [
+      "REFUSÉ, règle NRU (lecture vers le haut)",
+      "REFUSÉ, règle NWD (écriture vers le bas)",
+      "REFUSÉ, car le plan est Secret",
+      "PERMIS"
+     ],
+     "key": 3,
+     "ex": "Léa : 1 ; plan : 3. Écriture : 3 ≥ 1, vrai. Surprenant, mais c’est une limite de BLP : l’intégrité n’est pas protégée."
+    },
+    {
+     "txt": "La directrice écrit dans la plaquette commerciale.",
+     "opts": [
+      "REFUSÉ, règle NWD (écriture vers le bas)",
+      "PERMIS",
+      "REFUSÉ, règle NRU (lecture vers le haut)",
+      "PERMIS, car elle est au plus haut niveau"
+     ],
+     "key": 0,
+     "ex": "Directrice : 3 ; plaquette : 0. Écriture : 0 ≥ 3, faux. NWD : elle pourrait publier du Secret par erreur."
+    }
+   ]
+  },
+  {
+   "n": 13,
+   "qid": "Q13",
+   "page": 51,
+   "part": "PARTIE 2 · INTÉGRITÉ",
+   "retenir": "Lecture permise seulement si l’intégrité de l’objet ≥ celle du sujet.",
+   "but": "Appliquer no read down.",
+   "cyber": "",
+   "source": "K. J. Biba, « Integrity Considerations for Secure Computer Systems », MITRE MTR-3153 / ESD-TR-76-372, avril 1977 ; D. D. Clark & D. R. Wilson, « A Comparison of Commercial and Military Computer Security Policies », IEEE Symposium on Security and Privacy, 1987, p. 184-194",
+   "corr_page": 52,
+   "type": "single",
+   "situation": null,
+   "consigne": null,
+   "items": [
+    {
+     "txt": "Le logiciel de paie (intégrité haute) veut importer un fichier de pointage reçu d’un téléphone personnel (intégrité basse). Que décide Biba ?",
+     "opts": [
+      "Permis : la paie a le niveau le plus haut",
+      "Refusé : no write up",
+      "Refusé : no read down",
+      "Permis si le fichier est classé Confidentiel"
+     ],
+     "key": 2,
+     "exopts": [
+      "Faux : c’est l’inverse. Plus le sujet est fiable, plus il doit se protéger de ce qui l’est moins.",
+      "Faux : il s’agit d’une lecture (import), pas d’une écriture dans un objet supérieur.",
+      "Lire un objet d’intégrité inférieure est interdit : la donnée douteuse pourrait contaminer la paie. Il faut un contrôle (validation, TP) avant import.",
+      "Faux : la confidentialité est l’affaire de BLP. Biba parle de fiabilité."
+     ]
+    }
+   ],
+   "sondage": false
+  },
+  {
+   "n": 14,
+   "qid": "Q14",
+   "page": 54,
+   "part": "PARTIE 2 · INTÉGRITÉ",
+   "retenir": "Écriture permise seulement si l’intégrité de l’objet ≤ celle du sujet.",
+   "but": "Appliquer no write up.",
+   "cyber": "",
+   "source": "K. J. Biba, « Integrity Considerations for Secure Computer Systems », MITRE MTR-3153 / ESD-TR-76-372, avril 1977 ; D. D. Clark & D. R. Wilson, « A Comparison of Commercial and Military Computer Security Policies », IEEE Symposium on Security and Privacy, 1987, p. 184-194",
+   "corr_page": 55,
+   "type": "single",
+   "situation": null,
+   "consigne": null,
+   "items": [
+    {
+     "txt": "Un stagiaire (intégrité basse) veut corriger lui-même une ligne du grand livre (intégrité haute). Que décide Biba ?",
+     "opts": [
+      "Permis : corriger une erreur améliore l’intégrité",
+      "Refusé : no write up",
+      "Refusé : no read down",
+      "Permis avec la validation de son tuteur"
+     ],
+     "key": 1,
+     "exopts": [
+      "Faux : l’intention ne compte pas. Un sujet peu fiable peut aussi se tromper.",
+      "Écrire dans un objet d’intégrité supérieure est interdit : un sujet peu fiable ne doit pas modifier une donnée de référence.",
+      "Faux : il s’agit d’une écriture, pas d’une lecture.",
+      "Faux dans Biba pur ; dans l’entreprise on passerait par une procédure certifiée (Clark-Wilson)."
+     ]
+    }
+   ],
+   "sondage": false
+  },
+  {
+   "n": 15,
+   "qid": "Q15",
+   "page": 61,
+   "part": "PARTIE 2 · INTÉGRITÉ",
+   "retenir": "TP modifie, IVP vérifie.",
+   "but": "Distinguer TP et IVP.",
+   "cyber": "",
+   "source": "K. J. Biba, « Integrity Considerations for Secure Computer Systems », MITRE MTR-3153 / ESD-TR-76-372, avril 1977 ; D. D. Clark & D. R. Wilson, « A Comparison of Commercial and Military Computer Security Policies », IEEE Symposium on Security and Privacy, 1987, p. 184-194",
+   "corr_page": 62,
+   "type": "single",
+   "situation": null,
+   "consigne": null,
+   "items": [
+    {
+     "txt": "Dans Clark-Wilson, quel élément vérifie que les données contraintes restent cohérentes (par exemple, que la somme des factures égale le total comptable) ?",
+     "opts": [
+      "Le TP, procédure de transformation qui modifie les CDI de façon bien formée",
+      "L’UDI, donnée non contrainte que le système reçoit de l’extérieur et doit valider",
+      "Le journal d’audit, qui garde la trace de chaque transformation exécutée",
+      "L’IVP, la procédure de vérification d’intégrité qui contrôle la cohérence des CDI après coup"
+     ],
+     "key": 3,
+     "exopts": [
+      "Le TP modifie les CDI en conservant leur validité ; il ne les contrôle pas après coup de façon indépendante.",
+      "Un UDI est une donnée brute à valider avant de devenir CDI ; ce n’est pas un mécanisme de contrôle.",
+      "Il sert à tracer (règle C4), pas à vérifier la cohérence des CDI : il constate, il ne recalcule pas.",
+      "L’IVP contrôle la cohérence des CDI, par exemple en recalculant des totaux : c’est le « contrôleur » du modèle."
+     ]
+    }
+   ],
+   "sondage": false
+  },
+  {
+   "n": 16,
+   "qid": "Q16",
+   "page": 63,
+   "part": "PARTIE 2 · INTÉGRITÉ",
+   "retenir": "Le triplet impose le « comment » de la modification, pas seulement le « qui ».",
+   "but": "Comprendre pourquoi on passe par des TP.",
+   "cyber": "",
+   "source": "K. J. Biba, « Integrity Considerations for Secure Computer Systems », MITRE MTR-3153 / ESD-TR-76-372, avril 1977 ; D. D. Clark & D. R. Wilson, « A Comparison of Commercial and Military Computer Security Policies », IEEE Symposium on Security and Privacy, 1987, p. 184-194",
+   "corr_page": 64,
+   "type": "single",
+   "situation": null,
+   "consigne": null,
+   "items": [
+    {
+     "txt": "Pourquoi Clark-Wilson autorise-t-il un triplet (utilisateur, TP, CDI) plutôt qu’un simple droit « écrire » sur un fichier ?",
+     "opts": [
+      "Parce que l’utilisateur ne peut modifier la donnée qu’à travers une procédure certifiée, jamais en écrivant directement dans le fichier",
+      "Pour pouvoir attribuer le droit d’écriture à chaque donnée séparément, comme le fait un propriétaire en DAC",
+      "Pour classer les données selon leur niveau de confidentialité avant toute modification",
+      "Parce que cela accélère les accès aux données en évitant les contrôles répétés"
+     ],
+     "key": 0,
+     "exopts": [
+      "Le droit porte sur le couple (TP, CDI) : l’utilisateur n’a jamais de droit d’écriture direct sur la donnée.",
+      "Faux : c’est le contraire. Le triplet retire à l’utilisateur le droit d’écrire directement, il impose le passage par la procédure.",
+      "Faux : la confidentialité n’est pas l’objet de Clark-Wilson, qui protège l’intégrité.",
+      "Faux : le modèle ajoute des contrôles ; il ne cherche pas la performance."
+     ]
+    }
+   ],
+   "sondage": false
+  },
+  {
+   "n": 17,
+   "qid": "Q17",
+   "page": 66,
+   "part": "PARTIE 2 · INTÉGRITÉ",
+   "retenir": "Refusés : 1, 2, 5, 6. Permis : 3 et 4. Mémo : Biba « lit vers le haut, écrit vers le bas », l’exact inverse de BLP.",
+   "but": "Appliquer no read down et no write up, et constater que Biba est l’inverse de BLP.",
+   "cyber": "",
+   "source": "K. J. Biba, « Integrity Considerations for Secure Computer Systems », MITRE MTR-3153 / ESD-TR-76-372, avril 1977",
+   "corr_page": 67,
+   "type": "multi",
+   "situation": "Niveaux d’intégrité : Haute (grand livre comptable validé), Moyenne (saisies des gestionnaires), Basse (relevés des tablettes, fichiers téléchargés). Sonia : Haute. Marc : Moyenne. Un conducteur : Basse.",
+   "consigne": "Répondez à chaque demande : 1 point par réponse exacte.",
+   "items": [
+    {
+     "txt": "Sonia (Haute) lit les relevés des tablettes (Basse).",
+     "opts": [
+      "PERMIS",
+      "REFUSÉ, no read down",
+      "REFUSÉ, no write up",
+      "REFUSÉ, niveau de confidentialité insuffisant"
+     ],
+     "key": 1,
+     "ex": "Lecture : intégrité de l’objet (Basse) ≥ celle du sujet (Haute) ? Faux. No read down."
+    },
+    {
+     "txt": "Marc (Moyenne) écrit dans le grand livre (Haute).",
+     "opts": [
+      "PERMIS",
+      "REFUSÉ, no read down",
+      "REFUSÉ, no write up",
+      "PERMIS, car Marc est gestionnaire"
+     ],
+     "key": 2,
+     "ex": "Écriture : intégrité de l’objet (Haute) ≤ celle du sujet (Moyenne) ? Faux. No write up."
+    },
+    {
+     "txt": "Sonia (Haute) lit le grand livre (Haute).",
+     "opts": [
+      "REFUSÉ, no read down",
+      "PERMIS",
+      "REFUSÉ, no write up",
+      "REFUSÉ, sauf accord du propriétaire"
+     ],
+     "key": 1,
+     "ex": "Haute ≥ Haute : vrai."
+    },
+    {
+     "txt": "Un conducteur (Basse) lit le grand livre (Haute).",
+     "opts": [
+      "PERMIS",
+      "REFUSÉ, no read down",
+      "REFUSÉ, no write up",
+      "REFUSÉ, car le grand livre est confidentiel"
+     ],
+     "key": 0,
+     "ex": "Haute ≥ Basse : vrai. Lecture vers le haut : il lit du fiable."
+    },
+    {
+     "txt": "Marc (Moyenne) lit un fichier téléchargé sur le Web (Basse).",
+     "opts": [
+      "PERMIS",
+      "REFUSÉ, no write up",
+      "REFUSÉ, no read down",
+      "PERMIS après un antivirus"
+     ],
+     "key": 2,
+     "ex": "Basse ≥ Moyenne ? Faux. No read down : le fichier pourrait polluer les saisies."
+    },
+    {
+     "txt": "Un conducteur (Basse) écrit dans les saisies des gestionnaires (Moyenne).",
+     "opts": [
+      "REFUSÉ, no write up",
+      "PERMIS",
+      "REFUSÉ, no read down",
+      "PERMIS, car il est salarié"
+     ],
+     "key": 0,
+     "ex": "Écriture : Moyenne ≤ Basse ? Faux. No write up."
+    }
+   ]
+  },
+  {
+   "n": 18,
+   "qid": "Q18",
+   "page": 68,
+   "part": "PARTIE 2 · INTÉGRITÉ",
+   "retenir": "Un droit = (utilisateur, procédure certifiée, donnée). Le contrôle IVP détecte ce que les TP n’ont pas empêché.",
+   "but": "Comprendre qu’on autorise un couple (programme, donnée), pas un droit libre d’écriture.",
+   "cyber": "Le triplet (utilisateur, TP, CDI) borne ce qu’un compte volé peut faire : l’attaquant ne peut lancer que les TP de sa victime. Faute évitée : donner un droit d’écriture libre sur une table.",
+   "source": "D. D. Clark & D. R. Wilson, « A Comparison of Commercial and Military Computer Security Policies », IEEE Symposium on Security and Privacy, 1987, p. 184-194 ; exemple fictif (TransLor)",
+   "corr_page": 69,
+   "type": "multi",
+   "situation": "Le TMS de TransLor contient la table « Factures » (CDI). Les saisies brutes des tablettes sont des UDI. Procédures certifiées : TP1 « enregistrer une livraison », TP2 « émettre une facture », TP3 « corriger un tarif ». IVP : « total des factures = total comptable ». Droits : Léa peut lancer TP1 ; Sonia TP2 ; Marc TP1 et TP3.",
+   "consigne": "Répondez à chaque demande : 1 point par réponse exacte.",
+   "items": [
+    {
+     "txt": "Combien de triplets (utilisateur, TP, CDI) sont autorisés par les droits décrits ?",
+     "opts": [
+      "4",
+      "3",
+      "6",
+      "9"
+     ],
+     "key": 0,
+     "ex": "(Léa, TP1, Livraisons) ; (Sonia, TP2, Factures) ; (Marc, TP1, Livraisons) ; (Marc, TP3, Tarifs)."
+    },
+    {
+     "txt": "Léa modifie directement la table Factures avec un outil de base de données : autorisé ou refusé ?",
+     "opts": [
+      "AUTORISÉ : Léa est une utilisatrice déclarée du TMS et peut ouvrir la table",
+      "REFUSÉ : aucun triplet ne l’autorise, une modification directe contourne les TP",
+      "AUTORISÉ, à condition que l’IVP soit exécuté le soir même par un administrateur",
+      "REFUSÉ : Léa n’est pas propriétaire de la table"
+     ],
+     "key": 1,
+     "ex": "Dans Clark-Wilson, un CDI ne se modifie que par une procédure de transformation (TP)."
+    },
+    {
+     "txt": "Marc lance TP2 « émettre une facture » : autorisé ou refusé ?",
+     "opts": [
+      "AUTORISÉ : Marc est gestionnaire et dispose déjà de TP1 et TP3",
+      "AUTORISÉ : TP2 est une procédure certifiée donc sûre pour tous",
+      "REFUSÉ : le triplet (Marc, TP2, Factures) n’existe pas",
+      "REFUSÉ : TP2 est réservée aux administrateurs du TMS"
+     ],
+     "key": 2,
+     "ex": "Marc émet des tarifs, pas des factures : séparation des tâches implicite."
+    },
+    {
+     "txt": "À quoi sert l’IVP en fin de journée ?",
+     "opts": [
+      "À recalculer le total des factures et alerter si l’écart avec le total comptable n’est pas nul",
+      "À sauvegarder la table Factures et à vérifier que la copie est complète sur le serveur",
+      "À contrôler le mot de passe de chaque utilisateur et à désactiver les comptes inactifs",
+      "À supprimer les saisies de tablettes déjà traitées pour libérer de la place"
+     ],
+     "key": 0,
+     "ex": "Vérification d’intégrité : si l’écart n’est pas nul (par exemple une facture de 4 200 € absente du total comptable), alerte."
+    }
+   ]
+  },
+  {
+   "n": 19,
+   "qid": "Q19",
+   "page": 74,
+   "part": "PARTIE 3 · ADMINISTRATION DES DROITS",
+   "retenir": "DAC : le propriétaire décide.",
+   "but": "Reconnaître la définition du DAC.",
+   "cyber": "",
+   "source": "B. W. Lampson, « Protection », Princeton Conference on Information Sciences and Systems, 1971 ⚠ (références exactes à vérifier) ; U.S. DoD, « Trusted Computer System Evaluation Criteria » (Orange Book), CSC-STD-001-83, août 1983 ; DoD 5200.28-STD, décembre 1985",
+   "corr_page": 75,
+   "type": "single",
+   "situation": null,
+   "consigne": null,
+   "items": [
+    {
+     "txt": "Dans un modèle DAC, qui décide des droits d’accès à un dossier ?",
+     "opts": [
+      "Une autorité de sécurité centrale, quel que soit le propriétaire",
+      "Son propriétaire",
+      "Le rôle de la personne dans l’annuaire",
+      "L’heure et l’appareil de la personne"
+     ],
+     "key": 1,
+     "exopts": [
+      "Faux : c’est le MAC, où la politique est imposée par le système.",
+      "C’est la définition du DAC : le propriétaire décide discrétionnairement, souvent via l’ACL de l’objet.",
+      "Faux : c’est le RBAC, où les droits sont attachés aux fonctions.",
+      "Faux : c’est l’ABAC, où la décision dépend des attributs et du contexte."
+     ]
+    }
+   ],
+   "sondage": false
+  },
+  {
+   "n": 20,
+   "qid": "Q20",
+   "page": 76,
+   "part": "PARTIE 3 · ADMINISTRATION DES DROITS",
+   "retenir": "Le nombre d’autorisations non validées croît par multiplication.",
+   "but": "Chiffrer l’ampleur d’une dérive de droits.",
+   "cyber": "",
+   "source": "B. W. Lampson, « Protection », Princeton Conference on Information Sciences and Systems, 1971 ⚠ (références exactes à vérifier) ; U.S. DoD, « Trusted Computer System Evaluation Criteria » (Orange Book), CSC-STD-001-83, août 1983 ; DoD 5200.28-STD, décembre 1985",
+   "corr_page": 77,
+   "type": "single",
+   "situation": null,
+   "consigne": null,
+   "items": [
+    {
+     "txt": "Dans une autre PME, 10 responsables ont chacun créé 5 dossiers et ajouté en moyenne 2 personnes à chacun, sans validation. Combien d’autorisations n’ont jamais été validées ?",
+     "opts": [
+      "50 autorisations",
+      "17 autorisations",
+      "100 autorisations",
+      "20 autorisations"
+     ],
+     "key": 2,
+     "exopts": [
+      "Erreur : le facteur 2 (personnes ajoutées par dossier) est oublié. 10 × 5 = 50 dossiers, pas 50 autorisations.",
+      "Erreur : les nombres sont additionnés (10 + 5 + 2) au lieu d’être multipliés.",
+      "10 responsables × 5 dossiers × 2 personnes = 100. Chacune a été créée sans contrôle : c’est la surface à auditer.",
+      "Erreur : 10 × 2 = 20 oublie le nombre de dossiers par responsable."
+     ]
+    }
+   ],
+   "sondage": false
+  },
+  {
+   "n": 21,
+   "qid": "Q21",
+   "page": 79,
+   "part": "PARTIE 3 · ADMINISTRATION DES DROITS",
+   "retenir": "Chiffre clé : 360 autorisations non validées. Le DAC reste acceptable si les délégations sont encadrées, revues et journalisées.",
+   "but": "Mesurer la dérive des droits et choisir un premier contrôle réaliste.",
+   "cyber": "Une ACL que personne ne revoit est un droit que l’attaquant hérite d’un compte compromis : on évite la faute « partager sans trace ».",
+   "source": "B. W. Lampson, « Protection », Princeton Conference on Information Sciences and Systems, 1971 ⚠ (références exactes à vérifier) ; U.S. DoD, « Trusted Computer System Evaluation Criteria » (Orange Book), CSC-STD-001-83, août 1983 ; DoD 5200.28-STD, décembre 1985",
+   "corr_page": 80,
+   "type": "multi",
+   "situation": "Le partage « Exploitation » de TransLor contient le planning des tournées et les procédures. Chacun des 15 gestionnaires peut modifier librement les ACL des dossiers qu’il crée. En moyenne, un gestionnaire a créé 8 dossiers et y a ajouté 3 personnes.",
+   "consigne": "Répondez à chaque demande : 1 point par réponse exacte.",
+   "items": [
+    {
+     "txt": "Quel est le risque principal quand chaque gestionnaire modifie librement les ACL ?",
+     "opts": [
+      "Le serveur sature",
+      "Les noms de fichiers deviennent trop longs",
+      "Les sauvegardes échouent",
+      "Les droits s’accumulent sans que personne ne les valide"
+     ],
+     "key": 3,
+     "ex": "Dérive des privilèges : propagation, faible traçabilité, erreur humaine, fuite par copie."
+    },
+    {
+     "txt": "Quel contrôle est applicable dès demain par deux informaticiens ?",
+     "opts": [
+      "Interdire tout partage de dossier jusqu’à la prochaine revue des droits",
+      "Journaliser les changements d’ACL et alerter sur les comptes externes",
+      "Racheter un serveur de fichiers plus récent avec gestion centralisée",
+      "Former chaque gestionnaire pendant un an avant de rouvrir les partages"
+     ],
+     "key": 1,
+     "ex": "Le journal et l’alerte se mettent en place en quelques heures. Interdire tout partage bloque l’activité."
+    },
+    {
+     "txt": "Combien d’autorisations ont été créées sans aucune validation ? (15 gestionnaires, 8 dossiers chacun, 3 personnes par dossier)",
+     "opts": [
+      "120",
+      "360",
+      "26",
+      "45"
+     ],
+     "key": 1,
+     "ex": "15 × 8 = 120 dossiers ; 120 × 3 = 360 autorisations. 120 oublie le facteur 3 ; 26 additionne ; 45 oublie le nombre de dossiers."
+    },
+    {
+     "txt": "Quel contrôle mettez-vous en place en premier ?",
+     "opts": [
+      "La revue trimestrielle des droits, menée seule par la direction",
+      "Le ticket obligatoire pour chaque modification, à lui seul",
+      "La suppression de toutes les ACL existantes pour repartir de zéro",
+      "Le journal et l’alerte, rapides et sans gêne"
+     ],
+     "key": 3,
+     "ex": "Rapides, sans gêne, et ils révèlent l’ampleur réelle avant d’imposer le ticket ou la revue."
+    }
+   ]
+  },
+  {
+   "n": 22,
+   "qid": "Q22",
+   "page": 81,
+   "part": "PARTIE 3 · ADMINISTRATION DES DROITS",
+   "retenir": "DAC + revue + modèle plus strict pour le critique.",
+   "but": "Choisir un renforcement réaliste.",
+   "cyber": "",
+   "source": "B. W. Lampson, « Protection », Princeton Conference on Information Sciences and Systems, 1971 ⚠ (références exactes à vérifier) ; U.S. DoD, « Trusted Computer System Evaluation Criteria » (Orange Book), CSC-STD-001-83, août 1983 ; DoD 5200.28-STD, décembre 1985",
+   "corr_page": 82,
+   "type": "single",
+   "situation": null,
+   "consigne": null,
+   "items": [
+    {
+     "txt": "Dans une entreprise soumise à des obligations réglementaires, que recommande-t-on pour renforcer un partage de fichiers en DAC ?",
+     "opts": [
+      "Remplacer les ACL par un partage unique ouvert à tous les salariés, pour simplifier l’audit",
+      "Autoriser chaque propriétaire à transférer librement ses droits, pour garder la souplesse du DAC",
+      "Réduire la durée de conservation des journaux pour alléger la charge du serveur",
+      "Ajouter des rôles ou un contrôle obligatoire, avec des revues d’accès régulières"
+     ],
+     "key": 3,
+     "exopts": [
+      "Aggrave le risque : une base unique ouverte supprime toute séparation entre données sensibles et courantes.",
+      "C’est le DAC pur : le plus risqué, car la délégation échappe à tout contrôle.",
+      "On perd la traçabilité nécessaire à l’audit : la conservation est souvent une obligation.",
+      "On cumule gouvernance (modèle plus strict sur les données critiques) et détection (revue). C’est la pratique recommandée."
+     ]
+    }
+   ],
+   "sondage": false
+  },
+  {
+   "n": 23,
+   "qid": "Q23",
+   "page": 87,
+   "part": "PARTIE 4 · ADMINISTRATION PAR LES RÔLES",
+   "retenir": "On modifie le rôle, pas les comptes.",
+   "but": "Mesurer l’intérêt de l’administration par rôle.",
+   "cyber": "",
+   "source": "D. F. Ferraiolo & D. R. Kuhn, « Role-Based Access Controls », 15th National Computer Security Conference, 1992, p. 554-563 ; R. Sandhu, E. Coyne, H. Feinstein & C. Youman, « Role-Based Access Control Models », IEEE Computer 29(2), février 1996 ; ANSI/INCITS 359-2004, « Role Based Access Control » (adoptée le 11 février 2004 ; révisée en 2012)",
+   "corr_page": 88,
+   "type": "single",
+   "situation": null,
+   "consigne": null,
+   "items": [
+    {
+     "txt": "Dans RBAC, comment accorder une nouvelle permission aux 35 agents du rôle « Magasinier » ?",
+     "opts": [
+      "Ajouter la permission directement sur chacun des 35 comptes, un par un",
+      "Modifier le rôle une seule fois : la permission se répercute sur les 35 comptes",
+      "Modifier l’ACL de chaque fichier concerné pour y inscrire les 35 agents",
+      "Créer pour chaque agent un rôle personnel qui porte la nouvelle permission"
+     ],
+     "key": 1,
+     "exopts": [
+      "Revient à gérer des droits individuels, comme en DAC : lent et source d’oublis.",
+      "Administration centralisée : la modification se répercute sur les 35 agents. C’est l’intérêt du RBAC.",
+      "On revient à une gestion par objet : l’opération se répète pour chaque fichier.",
+      "On multiplie les rôles : c’est l’explosion de rôles, qui supprime l’intérêt du modèle."
+     ]
+    }
+   ],
+   "sondage": false
+  },
+  {
+   "n": 24,
+   "qid": "Q24",
+   "page": 91,
+   "part": "PARTIE 4 · ADMINISTRATION PAR LES RÔLES",
+   "retenir": "SoD : séparer initier, approuver, exécuter.",
+   "but": "Distinguer SoD et moindre privilège.",
+   "cyber": "",
+   "source": "D. F. Ferraiolo & D. R. Kuhn, « Role-Based Access Controls », 15th National Computer Security Conference, 1992, p. 554-563 ; R. Sandhu, E. Coyne, H. Feinstein & C. Youman, « Role-Based Access Control Models », IEEE Computer 29(2), février 1996 ; ANSI/INCITS 359-2004, « Role Based Access Control » (adoptée le 11 février 2004 ; révisée en 2012)",
+   "corr_page": 92,
+   "type": "single",
+   "situation": null,
+   "consigne": null,
+   "items": [
+    {
+     "txt": "Dans une agence, personne ne peut à la fois créer un bon de commande et le valider. Quel principe cette règle applique-t-elle ?",
+     "opts": [
+      "La séparation des tâches (SoD) : initier et approuver sont confiés à deux personnes différentes",
+      "Le moindre privilège : chacun n’a que les droits nécessaires à sa mission",
+      "Le Just-in-Time : les droits ne sont accordés que pour une durée limitée",
+      "La défense en profondeur : plusieurs contrôles se superposent sur la même ressource"
+     ],
+     "key": 0,
+     "exopts": [
+      "Initier et approuver sont deux rôles incompatibles : un seul acteur ne contrôle pas lui-même ce qu’il fait.",
+      "Il limite l’étendue des droits d’un rôle ; la règle ici interdit un cumul de rôles, c’est une autre notion.",
+      "Il concerne la durée des droits, pas leur incompatibilité.",
+      "Principe général de superposition ; il ne dit pas qu’une même personne ne peut pas cumuler deux fonctions."
+     ]
+    }
+   ],
+   "sondage": false
+  },
+  {
+   "n": 25,
+   "qid": "Q25",
+   "page": 93,
+   "part": "PARTIE 4 · ADMINISTRATION PAR LES RÔLES",
+   "retenir": "Un rôle trop large casse le moindre privilège. Les croix sont un exemple : d’autres matrices sont justes si elles sont justifiées.",
+   "but": "Construire une matrice de rôles et mesurer le gain de l’administration par rôles.",
+   "cyber": "",
+   "source": "D. F. Ferraiolo & D. R. Kuhn, « Role-Based Access Controls », 15th National Computer Security Conference, 1992, p. 554-563 ; R. Sandhu, E. Coyne, H. Feinstein & C. Youman, « Role-Based Access Control Models », IEEE Computer 29(2), février 1996 ; ANSI/INCITS 359-2004, « Role Based Access Control » (adoptée le 11 février 2004 ; révisée en 2012)",
+   "corr_page": 94,
+   "type": "multi",
+   "situation": "Le TMS de TransLor compte 120 utilisateurs et 4 rôles : Conducteur, Gestionnaire, Comptable, Responsable d’exploitation. Permissions : consulter une tournée ; créer une tournée ; modifier une tournée ; saisir une livraison ; valider la clôture d’une tournée ; émettre une facture ; modifier un tarif ; extraire les rapports d’exploitation.",
+   "consigne": "Répondez à chaque demande : 1 point par réponse exacte.",
+   "items": [
+    {
+     "txt": "Combien de croix compte la matrice rôles × permissions attendue (moindre privilège), sur 32 cases ?",
+     "opts": [
+      "14",
+      "8",
+      "20",
+      "32"
+     ],
+     "key": 0,
+     "ex": "Conducteur 2, Gestionnaire 4, Comptable 3, Responsable 5 : 14 croix sur 32 cases."
+    },
+    {
+     "txt": "Sans rôles, combien de cases à gérer (120 utilisateurs × 8 permissions) ?",
+     "opts": [
+      "128",
+      "480",
+      "152",
+      "960"
+     ],
+     "key": 3,
+     "ex": "120 × 8 = 960."
+    },
+    {
+     "txt": "Avec rôles, combien d’éléments (4 × 8 cases + 120 affectations) ?",
+     "opts": [
+      "960",
+      "128",
+      "152",
+      "32"
+     ],
+     "key": 2,
+     "ex": "4 × 8 + 120 = 152, soit environ 15,8 % de 960 : réduction de 84 %."
+    },
+    {
+     "txt": "Léa passe conductrice → gestionnaire : combien d’opérations avec rôles ?",
+     "opts": [
+      "8 : une par permission",
+      "4 : une par rôle",
+      "1 : changer son affectation de rôle",
+      "960 : tout recalculer"
+     ],
+     "key": 2,
+     "ex": "Avec rôles : 1 opération, contre jusqu’à 8 cases sans rôles."
+    }
+   ]
+  },
+  {
+   "n": 26,
+   "qid": "Q26",
+   "page": 95,
+   "part": "PARTIE 4 · ADMINISTRATION PAR LES RÔLES",
+   "retenir": "SoD : séparer initier, approuver et exécuter. Quand l’équipe est petite, on compense par un contrôle indépendant du système.",
+   "but": "Appliquer la séparation des tâches au cas de fraude du fil rouge.",
+   "cyber": "",
+   "source": "D. F. Ferraiolo & D. R. Kuhn, « Role-Based Access Controls », 15th National Computer Security Conference, 1992, p. 554-563 ; R. Sandhu, E. Coyne, H. Feinstein & C. Youman, « Role-Based Access Control Models », IEEE Computer 29(2), février 1996 ; ANSI/INCITS 359-2004, « Role Based Access Control » (adoptée le 11 février 2004 ; révisée en 2012)",
+   "corr_page": 96,
+   "type": "multi",
+   "situation": "Chez TransLor, Sonia (comptable) peut créer un fournisseur, modifier son RIB et valider le paiement. Un faux courriel demande un changement de RIB : 18 400 € sont virés vers un compte frauduleux. La marge annuelle est d’environ 280 k€.",
+   "consigne": "Répondez à chaque demande : 1 point par réponse exacte.",
+   "items": [
+    {
+     "txt": "Quel principe la situation (Sonia crée le fournisseur, change le RIB et valide le paiement) viole-t-elle ?",
+     "opts": [
+      "La séparation des tâches",
+      "Le moindre privilège seul",
+      "La disponibilité",
+      "La non-répudiation"
+     ],
+     "key": 0,
+     "ex": "Une seule personne initie et exécute : aucun regard extérieur."
+    },
+    {
+     "txt": "Quelle règle de séparation des tâches est la plus précise ?",
+     "opts": [
+      "Les comptables doivent rester prudents et vérifier chaque courriel avant de payer",
+      "Les rôles « Gestion des fournisseurs » et « Validation des paiements » sont incompatibles pour une même personne",
+      "Sonia doit refuser systématiquement les faux courriels qu’elle reçoit",
+      "Tout paiement supérieur à 10 000 € doit être signalé à la direction après coup"
+     ],
+     "key": 1,
+     "ex": "Règle des quatre yeux : tout changement de RIB est approuvé par une autre personne."
+    },
+    {
+     "txt": "Quel contrôle compensatoire convient à une petite équipe (2 informaticiens, pas de RSSI) ?",
+     "opts": [
+      "Un antivirus plus récent installé sur tous les postes de la comptabilité",
+      "Un mot de passe plus long, renouvelé tous les mois, pour le compte de Sonia",
+      "Un rappel téléphonique au numéro connu du fournisseur avant tout paiement vers un RIB modifié",
+      "Un pare-feu supplémentaire à l’entrée du réseau de l’entreprise"
+     ],
+     "key": 2,
+     "ex": "Rappel au numéro connu, journalisation des changements de RIB, revue hebdomadaire par la direction."
+    },
+    {
+     "txt": "Quel poids représente la fraude (18 400 €) dans la marge annuelle de 280 000 € ?",
+     "opts": [
+      "Environ 66 %",
+      "Environ 6,6 %",
+      "Environ 0,66 %",
+      "Environ 15 %"
+     ],
+     "key": 1,
+     "ex": "18 400 / 280 000 ≈ 6,6 %. Seuil de 10 % : 28 000 € ; deux fraudes identiques (36 800 €) le dépassent."
+    }
+   ]
+  },
+  {
+   "n": 27,
+   "qid": "Q27",
+   "page": 97,
+   "part": "PARTIE 4 · ADMINISTRATION PAR LES RÔLES",
+   "retenir": "La hiérarchie réduit les liens ; chaque dimension ajoutée aux rôles multiplie leur nombre. Au-delà, on passe aux attributs.",
+   "but": "Mesurer le gain de la hiérarchie et reconnaître l’explosion de rôles.",
+   "cyber": "",
+   "source": "D. F. Ferraiolo & D. R. Kuhn, « Role-Based Access Controls », 15th National Computer Security Conference, 1992, p. 554-563 ; R. Sandhu, E. Coyne, H. Feinstein & C. Youman, « Role-Based Access Control Models », IEEE Computer 29(2), février 1996 ; ANSI/INCITS 359-2004, « Role Based Access Control » (adoptée le 11 février 2004 ; révisée en 2012)",
+   "corr_page": 98,
+   "type": "multi",
+   "situation": "TransLor ouvre trois agences : Nancy, Metz et Épinal. Hiérarchie : Responsable d’exploitation ⊃ Gestionnaire ⊃ Conducteur (un rôle hérite de celui du dessous). Permissions propres : Conducteur : consulter une tournée, saisir une livraison. Gestionnaire : créer et modifier une tournée. Responsable : valider la clôture, extraire les rapports.",
+   "consigne": "Répondez à chaque demande : 1 point par réponse exacte.",
+   "items": [
+    {
+     "txt": "Combien de permissions effectives pour le Responsable d’exploitation (propres + héritées) ?",
+     "opts": [
+      "2",
+      "4",
+      "8",
+      "6"
+     ],
+     "key": 3,
+     "ex": "Responsable : 2 propres + 4 héritées (Gestionnaire 4 : 2 propres + 2 de Conducteur) = 6."
+    },
+    {
+     "txt": "Combien de liens permission → rôle sans hiérarchie (tout recopié) ?",
+     "opts": [
+      "6",
+      "8",
+      "12",
+      "4"
+     ],
+     "key": 2,
+     "ex": "2 + 4 + 6 = 12 liens."
+    },
+    {
+     "txt": "Combien de liens avec hiérarchie (propres + liens d’héritage) ?",
+     "opts": [
+      "12",
+      "8",
+      "6",
+      "10"
+     ],
+     "key": 1,
+     "ex": "6 propres + 2 liens d’héritage = 8 : gain de 4 sur 12, soit 33 %."
+    },
+    {
+     "txt": "Un rôle par fonction et par agence (3 fonctions × 3 agences), puis « jour » et « nuit » : combien de rôles ?",
+     "opts": [
+      "9",
+      "6",
+      "12",
+      "18"
+     ],
+     "key": 3,
+     "ex": "3 × 3 = 9 rôles ; × 2 = 18. C’est l’explosion de rôles."
+    },
+    {
+     "txt": "Que proposez-vous pour éviter cette explosion ?",
+     "opts": [
+      "Un rôle par personne, pour affiner les droits de chacun",
+      "Supprimer la hiérarchie des rôles, qui complique la lecture des droits",
+      "Un rôle par agence, avec une variante jour et une variante nuit",
+      "3 rôles de base ; l’agence et l’horaire portés par des attributs"
+     ],
+     "key": 3,
+     "ex": "On combine RBAC et ABAC : Gestionnaire + condition « même agence » + condition « heure ouvrée »."
+    }
+   ]
+  },
+  {
+   "n": 28,
+   "qid": "Q28",
+   "page": 101,
+   "part": "PARTIE 4 · ADMINISTRATION PAR LES RÔLES",
+   "retenir": "Un rôle senior hérite des permissions du rôle de base.",
+   "but": "Comprendre l’héritage de rôles.",
+   "cyber": "",
+   "source": "D. F. Ferraiolo & D. R. Kuhn, « Role-Based Access Controls », 15th National Computer Security Conference, 1992, p. 554-563 ; R. Sandhu, E. Coyne, H. Feinstein & C. Youman, « Role-Based Access Control Models », IEEE Computer 29(2), février 1996 ; ANSI/INCITS 359-2004, « Role Based Access Control » (adoptée le 11 février 2004 ; révisée en 2012)",
+   "corr_page": 102,
+   "type": "single",
+   "situation": null,
+   "consigne": null,
+   "items": [
+    {
+     "txt": "Dans une hiérarchie de rôles, le rôle « Responsable » hérite du rôle « Gestionnaire ». Une nouvelle permission est ajoutée au rôle « Gestionnaire ». Que se passe-t-il ?",
+     "opts": [
+      "Seuls les gestionnaires la reçoivent",
+      "Seuls les responsables la reçoivent",
+      "Les gestionnaires et les responsables la reçoivent",
+      "Personne, il faut la ressaisir pour chaque utilisateur"
+     ],
+     "key": 2,
+     "exopts": [
+      "Faux : un rôle senior hérite des permissions du rôle de base.",
+      "Faux : c’est l’inverse, la permission part du rôle de base.",
+      "L’héritage fait remonter la permission : le responsable possède tout ce que possède le gestionnaire.",
+      "Faux : c’est précisément ce que le RBAC évite."
+     ]
+    }
+   ],
+   "sondage": false
+  },
+  {
+   "n": 29,
+   "qid": "Q29",
+   "page": 103,
+   "part": "PARTIE 4 · ADMINISTRATION PAR LES RÔLES",
+   "retenir": "Pas de SoD possible : contrôle compensatoire indépendant.",
+   "but": "Savoir compenser quand la SoD n’est pas possible.",
+   "cyber": "",
+   "source": "D. F. Ferraiolo & D. R. Kuhn, « Role-Based Access Controls », 15th National Computer Security Conference, 1992, p. 554-563 ; R. Sandhu, E. Coyne, H. Feinstein & C. Youman, « Role-Based Access Control Models », IEEE Computer 29(2), février 1996 ; ANSI/INCITS 359-2004, « Role Based Access Control » (adoptée le 11 février 2004 ; révisée en 2012)",
+   "corr_page": 104,
+   "type": "single",
+   "situation": null,
+   "consigne": null,
+   "items": [
+    {
+     "txt": "Une très petite entreprise de 6 personnes n’a qu’un seul comptable pour émettre et valider les paiements. Que faire quand la séparation des tâches est impossible ?",
+     "opts": [
+      "Donner un second compte au comptable pour qu’il émette depuis l’un et valide depuis l’autre",
+      "Faire confiance à la personne la plus ancienne dans l’entreprise et s’en tenir là",
+      "Désactiver la validation pour les petits montants afin de ne pas ralentir le travail",
+      "Ajouter un contrôle indépendant, comme une revue mensuelle des paiements par le dirigeant"
+     ],
+     "key": 3,
+     "exopts": [
+      "Faux : c’est toujours la même personne. La séparation est fictive.",
+      "Faux : la confiance ne remplace pas un contrôle, surtout face aux faux courriels.",
+      "Faux : on ouvre une brèche exploitable par fractionnement des paiements.",
+      "Un contrôle compensatoire réduit le risque quand on ne peut pas séparer les rôles."
      ]
     }
    ],

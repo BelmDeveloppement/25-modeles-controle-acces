@@ -30,6 +30,156 @@
    "n": 2,
    "qid": "Q02",
    "page": 13,
+   "correct": "B",
+   "enonce": "Nadia est propriétaire d’un fichier Confidentiel dans un système à contrôle obligatoire. Peut-elle le rendre Public pour le partager ?",
+   "opts": [
+    "Oui : le propriétaire d’un fichier décide toujours de qui peut le consulter",
+    "Non : seul l’administrateur de sécurité change les étiquettes",
+    "Oui, si elle a le même niveau que le fichier, car elle le connaît déjà",
+    "Oui, si elle obtient l’accord écrit de son responsable hiérarchique"
+   ],
+   "expl": [
+    "Faux : c’est le DAC. En MAC, la politique est imposée par le système.",
+    "En MAC, la discrétion est supprimée : être propriétaire ne donne aucun pouvoir sur l’étiquette (le label).",
+    "Faux : le niveau permet l’accès, pas le changement d’étiquette.",
+    "Faux : un accord hiérarchique n’est pas un mécanisme du système ; seul l’administrateur de sécurité peut modifier l’étiquette."
+   ],
+   "part": "PARTIE 5 · POLITIQUE IMPOSÉE PAR LE SYSTÈME",
+   "retenir": "En MAC, l’utilisateur ne change pas les labels.",
+   "but": "Opposer MAC et DAC.",
+   "sondage": false,
+   "source": "U.S. DoD, « Trusted Computer System Evaluation Criteria » (Orange Book), CSC-STD-001-83, août 1983 ; DoD 5200.28-STD, décembre 1985 ; Documentation SELinux et AppArmor (projets Linux) ⚠ (dates et versions à vérifier)",
+   "cyber": ""
+  },
+  {
+   "n": 3,
+   "qid": "Q03",
+   "page": 16,
+   "correct": "C",
+   "enonce": "Omar est habilité (Confidentiel, {Logistique}). Il veut lire un objet (Interne, {Logistique, Douane}). Que décide le système ?",
+   "opts": [
+    "Permis : son niveau est supérieur à celui de l’objet",
+    "Refusé : son niveau est insuffisant",
+    "Refusé : le compartiment Douane lui manque",
+    "Permis si le propriétaire de l’objet est d’accord"
+   ],
+   "expl": [
+    "Faux : le niveau ne suffit pas, les compartiments comptent aussi.",
+    "Faux : Confidentiel est supérieur à Interne.",
+    "Son niveau suffit (Confidentiel ≥ Interne), mais {Logistique, Douane} n’est pas inclus dans {Logistique}.",
+    "Faux : en MAC, l’accord du propriétaire ne compte pas."
+   ],
+   "part": "PARTIE 5 · POLITIQUE IMPOSÉE PAR LE SYSTÈME",
+   "retenir": "Il faut tous les compartiments de l’objet.",
+   "but": "Appliquer la dominance avec compartiments.",
+   "sondage": false,
+   "source": "U.S. DoD, « Trusted Computer System Evaluation Criteria » (Orange Book), CSC-STD-001-83, août 1983 ; DoD 5200.28-STD, décembre 1985 ; Documentation SELinux et AppArmor (projets Linux) ⚠ (dates et versions à vérifier)",
+   "cyber": ""
+  },
+  {
+   "n": 4,
+   "qid": "Q04",
+   "page": 20,
+   "correct": "A",
+   "enonce": "Le service web d’un serveur Linux protégé par SELinux est piraté. Quel est l’apport principal du contrôle obligatoire ?",
+   "opts": [
+    "Le processus piraté reste confiné à son domaine",
+    "L’attaque est impossible",
+    "Le mot de passe de l’administrateur est changé automatiquement",
+    "Tous les fichiers sont chiffrés"
+   ],
+   "expl": [
+    "La politique limite ce que le processus peut lire ou écrire, même s’il est compromis : les dégâts sont bornés.",
+    "Faux : aucun contrôle ne garantit l’absence de compromission.",
+    "Faux : SELinux n’agit pas sur les mots de passe.",
+    "Faux : le chiffrement est une autre mesure."
+   ],
+   "part": "PARTIE 5 · POLITIQUE IMPOSÉE PAR LE SYSTÈME",
+   "retenir": "MAC limite les dégâts d’une compromission.",
+   "but": "Comprendre l’apport pratique du MAC.",
+   "sondage": false,
+   "source": "U.S. DoD, « Trusted Computer System Evaluation Criteria » (Orange Book), CSC-STD-001-83, août 1983 ; DoD 5200.28-STD, décembre 1985 ; Documentation SELinux et AppArmor (projets Linux) ⚠ (dates et versions à vérifier)",
+   "cyber": ""
+  },
+  {
+   "n": 5,
+   "qid": "Q05",
+   "page": 22,
+   "multi": true,
+   "nrep": 6,
+   "situation": "Sujets : Marc (Confidentiel, {Exploitation}) ; Sonia (Confidentiel, {Finance}) ; Léa (Interne, {Exploitation}) ; la directrice (Secret, {RH, Finance, Exploitation}). Objets : Planning tournées (Interne, {Exploitation}) ; Tarifs clients (Confidentiel, {Exploitation}) ; Bilan (Confidentiel, {Finance}) ; Procédures chauffeurs (Public, {}).",
+   "consigne": "Pour chacune des 6 demandes ci-dessous, donnez votre réponse : 1 point par réponse exacte.",
+   "exemple": "",
+   "items": [
+    "Marc lit Planning tournées.",
+    "Léa lit Tarifs clients.",
+    "Sonia lit Bilan.",
+    "Marc lit Bilan.",
+    "La directrice lit Tarifs clients.",
+    "Léa lit Procédures chauffeurs."
+   ],
+   "rows": [
+    [
+     "1. Marc lit Planning",
+     "Confidentiel ≥ Interne et {Exploitation} ⊆ {Exploitation}. PERMIS."
+    ],
+    [
+     "2. Léa lit Tarifs",
+     "Interne < Confidentiel : niveau insuffisant (le compartiment est correct). REFUSÉ."
+    ],
+    [
+     "3. Sonia lit Bilan",
+     "Confidentiel ≥ Confidentiel et {Finance} ⊆ {Finance}. PERMIS."
+    ],
+    [
+     "4. Marc lit Bilan",
+     "Niveau suffisant, mais {Finance} ⊄ {Exploitation} : compartiment manquant (besoin d’en connaître). REFUSÉ."
+    ],
+    [
+     "5. La directrice lit Tarifs",
+     "Secret ≥ Confidentiel et {Exploitation} ⊆ {RH, Finance, Exploitation}. PERMIS."
+    ],
+    [
+     "6. Léa lit Procédures",
+     "Interne ≥ Public et l’ensemble vide est inclus dans tout ensemble. PERMIS."
+    ]
+   ],
+   "table": null,
+   "part": "PARTIE 5 · POLITIQUE IMPOSÉE PAR LE SYSTÈME",
+   "retenir": "Permis : 1, 3, 5, 6. Refusés : 2 (niveau), 4 (compartiment). Deux conditions simultanées : niveau suffisant ET tous les compartiments.",
+   "but": "Appliquer la dominance : niveau ET compartiments.",
+   "source": "U.S. DoD, « Trusted Computer System Evaluation Criteria » (Orange Book), CSC-STD-001-83, août 1983 ; DoD 5200.28-STD, décembre 1985 ; Documentation SELinux et AppArmor (projets Linux) ⚠ (dates et versions à vérifier)",
+   "cyber": ""
+  },
+  {
+   "n": 6,
+   "qid": "Q06",
+   "page": 24,
+   "correct": "C",
+   "enonce": "Inès est habilitée (Secret, {RH, Finance}). Elle veut lire une procédure (Public, {}). Que décide le système ?",
+   "opts": [
+    "Refusé : la procédure n’a aucun compartiment, donc aucune habilitation ne correspond",
+    "Refusé : Inès possède plus de compartiments que la procédure n’en demande",
+    "Permis : le niveau suffit, et l’ensemble vide est inclus dans tout ensemble",
+    "Permis, mais seulement avec l’accord du propriétaire de la procédure"
+   ],
+   "expl": [
+    "Faux : l’absence de compartiment n’impose aucune condition.",
+    "Faux : avoir plus de compartiments n’est jamais un obstacle à la lecture.",
+    "Secret ≥ Public, et {} ⊆ {RH, Finance}. Les deux conditions sont réunies.",
+    "Faux : le propriétaire n’intervient pas en MAC."
+   ],
+   "part": "PARTIE 5 · POLITIQUE IMPOSÉE PAR LE SYSTÈME",
+   "retenir": "Objet sans compartiment : seul le niveau compte.",
+   "but": "Maîtriser le cas de l’ensemble vide.",
+   "sondage": false,
+   "source": "U.S. DoD, « Trusted Computer System Evaluation Criteria » (Orange Book), CSC-STD-001-83, août 1983 ; DoD 5200.28-STD, décembre 1985 ; Documentation SELinux et AppArmor (projets Linux) ⚠ (dates et versions à vérifier)",
+   "cyber": ""
+  },
+  {
+   "n": 7,
+   "qid": "Q07",
+   "page": 28,
    "correct": "C",
    "enonce": "Hugo, conducteur habilité Interne, veut lire le tableau des marges classé Confidentiel. Que décide Bell-LaPadula ?",
    "opts": [
@@ -52,9 +202,9 @@
    "cyber": ""
   },
   {
-   "n": 3,
-   "qid": "Q03",
-   "page": 16,
+   "n": 8,
+   "qid": "Q08",
+   "page": 31,
    "correct": "A",
    "enonce": "Inès, habilitée Secret, veut copier un extrait du plan stratégique dans le dossier « Offres d’emploi » (Public). Que décide BLP ?",
    "opts": [
@@ -77,9 +227,9 @@
    "cyber": ""
   },
   {
-   "n": 4,
-   "qid": "Q04",
-   "page": 23,
+   "n": 9,
+   "qid": "Q09",
+   "page": 38,
    "correct": "B",
    "enonce": "Une PME de transport (120 salariés, aucune donnée classifiée de défense) hésite à déployer un système MLS fondé sur BLP. Quel avis est le plus réaliste ?",
    "opts": [
@@ -102,9 +252,9 @@
    "cyber": "Choisir un mécanisme proportionné au risque évite deux fautes : n’en mettre aucun, ou en imposer un impossible à administrer, que l’on finit par contourner."
   },
   {
-   "n": 5,
-   "qid": "Q05",
-   "page": 25,
+   "n": 10,
+   "qid": "Q10",
+   "page": 40,
    "correct": "A",
    "enonce": "Omar, habilité Interne, ajoute une ligne dans le journal des incidents classé Confidentiel. Que dit BLP, et que faut-il en penser ?",
    "opts": [
@@ -127,9 +277,9 @@
    "cyber": ""
   },
   {
-   "n": 6,
-   "qid": "Q06",
-   "page": 27,
+   "n": 11,
+   "qid": "Q11",
+   "page": 42,
    "correct": "D",
    "enonce": "En pleine session, Inès (Confidentiel) demande au système de passer son propre niveau à Secret pour ouvrir un document. Quelle propriété de BLP s’y oppose ?",
    "opts": [
@@ -152,9 +302,9 @@
    "cyber": ""
   },
   {
-   "n": 7,
-   "qid": "Q07",
-   "page": 29,
+   "n": 12,
+   "qid": "Q12",
+   "page": 44,
    "multi": true,
    "nrep": 6,
    "situation": "Niveaux : Public (0) < Interne (1) < Confidentiel (2) < Secret (3). Léa (conductrice) : Interne. Marc (gestionnaire) : Confidentiel. La directrice : Secret. Objets : plaquette (Public), planning des tournées (Interne), contrats clients (Confidentiel), plan stratégique (Secret).",
@@ -202,9 +352,9 @@
    "cyber": ""
   },
   {
-   "n": 8,
-   "qid": "Q08",
-   "page": 36,
+   "n": 13,
+   "qid": "Q13",
+   "page": 51,
    "correct": "C",
    "enonce": "Le logiciel de paie (intégrité haute) veut importer un fichier de pointage reçu d’un téléphone personnel (intégrité basse). Que décide Biba ?",
    "opts": [
@@ -227,9 +377,9 @@
    "cyber": ""
   },
   {
-   "n": 9,
-   "qid": "Q09",
-   "page": 39,
+   "n": 14,
+   "qid": "Q14",
+   "page": 54,
    "correct": "B",
    "enonce": "Un stagiaire (intégrité basse) veut corriger lui-même une ligne du grand livre (intégrité haute). Que décide Biba ?",
    "opts": [
@@ -252,9 +402,9 @@
    "cyber": ""
   },
   {
-   "n": 10,
-   "qid": "Q10",
-   "page": 46,
+   "n": 15,
+   "qid": "Q15",
+   "page": 61,
    "correct": "D",
    "enonce": "Dans Clark-Wilson, quel élément vérifie que les données contraintes restent cohérentes (par exemple, que la somme des factures égale le total comptable) ?",
    "opts": [
@@ -277,9 +427,9 @@
    "cyber": ""
   },
   {
-   "n": 11,
-   "qid": "Q11",
-   "page": 48,
+   "n": 16,
+   "qid": "Q16",
+   "page": 63,
    "correct": "A",
    "enonce": "Pourquoi Clark-Wilson autorise-t-il un triplet (utilisateur, TP, CDI) plutôt qu’un simple droit « écrire » sur un fichier ?",
    "opts": [
@@ -302,9 +452,9 @@
    "cyber": ""
   },
   {
-   "n": 12,
-   "qid": "Q12",
-   "page": 51,
+   "n": 17,
+   "qid": "Q17",
+   "page": 66,
    "multi": true,
    "nrep": 6,
    "situation": "Niveaux d’intégrité : Haute (grand livre comptable validé), Moyenne (saisies des gestionnaires), Basse (relevés des tablettes, fichiers téléchargés). Sonia : Haute. Marc : Moyenne. Un conducteur : Basse.",
@@ -352,9 +502,9 @@
    "cyber": ""
   },
   {
-   "n": 13,
-   "qid": "Q13",
-   "page": 53,
+   "n": 18,
+   "qid": "Q18",
+   "page": 68,
    "multi": true,
    "nrep": 4,
    "situation": "Le TMS de TransLor contient la table « Factures » (CDI). Les saisies brutes des tablettes sont des UDI. Procédures certifiées : TP1 « enregistrer une livraison », TP2 « émettre une facture », TP3 « corriger un tarif ». IVP : « total des factures = total comptable ». Droits : Léa peut lancer TP1 ; Sonia TP2 ; Marc TP1 et TP3.",
@@ -392,9 +542,9 @@
    "cyber": "Le triplet (utilisateur, TP, CDI) borne ce qu’un compte volé peut faire : l’attaquant ne peut lancer que les TP de sa victime. Faute évitée : donner un droit d’écriture libre sur une table."
   },
   {
-   "n": 14,
-   "qid": "Q14",
-   "page": 59,
+   "n": 19,
+   "qid": "Q19",
+   "page": 74,
    "correct": "B",
    "enonce": "Dans un modèle DAC, qui décide des droits d’accès à un dossier ?",
    "opts": [
@@ -417,9 +567,9 @@
    "cyber": ""
   },
   {
-   "n": 15,
-   "qid": "Q15",
-   "page": 61,
+   "n": 20,
+   "qid": "Q20",
+   "page": 76,
    "correct": "C",
    "enonce": "Dans une autre PME, 10 responsables ont chacun créé 5 dossiers et ajouté en moyenne 2 personnes à chacun, sans validation. Combien d’autorisations n’ont jamais été validées ?",
    "opts": [
@@ -442,9 +592,9 @@
    "cyber": ""
   },
   {
-   "n": 16,
-   "qid": "Q16",
-   "page": 64,
+   "n": 21,
+   "qid": "Q21",
+   "page": 79,
    "multi": true,
    "nrep": 4,
    "situation": "Le partage « Exploitation » de TransLor contient le planning des tournées et les procédures. Chacun des 15 gestionnaires peut modifier librement les ACL des dossiers qu’il crée. En moyenne, un gestionnaire a créé 8 dossiers et y a ajouté 3 personnes.",
@@ -482,9 +632,9 @@
    "cyber": "Une ACL que personne ne revoit est un droit que l’attaquant hérite d’un compte compromis : on évite la faute « partager sans trace »."
   },
   {
-   "n": 17,
-   "qid": "Q17",
-   "page": 66,
+   "n": 22,
+   "qid": "Q22",
+   "page": 81,
    "correct": "D",
    "enonce": "Dans une entreprise soumise à des obligations réglementaires, que recommande-t-on pour renforcer un partage de fichiers en DAC ?",
    "opts": [
@@ -507,9 +657,9 @@
    "cyber": ""
   },
   {
-   "n": 18,
-   "qid": "Q18",
-   "page": 72,
+   "n": 23,
+   "qid": "Q23",
+   "page": 87,
    "correct": "B",
    "enonce": "Dans RBAC, comment accorder une nouvelle permission aux 35 agents du rôle « Magasinier » ?",
    "opts": [
@@ -532,9 +682,9 @@
    "cyber": ""
   },
   {
-   "n": 19,
-   "qid": "Q19",
-   "page": 76,
+   "n": 24,
+   "qid": "Q24",
+   "page": 91,
    "correct": "A",
    "enonce": "Dans une agence, personne ne peut à la fois créer un bon de commande et le valider. Quel principe cette règle applique-t-elle ?",
    "opts": [
@@ -557,9 +707,9 @@
    "cyber": ""
   },
   {
-   "n": 20,
-   "qid": "Q20",
-   "page": 78,
+   "n": 25,
+   "qid": "Q25",
+   "page": 93,
    "multi": true,
    "nrep": 4,
    "situation": "Le TMS de TransLor compte 120 utilisateurs et 4 rôles : Conducteur, Gestionnaire, Comptable, Responsable d’exploitation. Permissions : consulter une tournée ; créer une tournée ; modifier une tournée ; saisir une livraison ; valider la clôture d’une tournée ; émettre une facture ; modifier un tarif ; extraire les rapports d’exploitation.",
@@ -659,9 +809,9 @@
    "cyber": ""
   },
   {
-   "n": 21,
-   "qid": "Q21",
-   "page": 80,
+   "n": 26,
+   "qid": "Q26",
+   "page": 95,
    "multi": true,
    "nrep": 4,
    "situation": "Chez TransLor, Sonia (comptable) peut créer un fournisseur, modifier son RIB et valider le paiement. Un faux courriel demande un changement de RIB : 18 400 € sont virés vers un compte frauduleux. La marge annuelle est d’environ 280 k€.",
@@ -699,9 +849,9 @@
    "cyber": ""
   },
   {
-   "n": 22,
-   "qid": "Q22",
-   "page": 82,
+   "n": 27,
+   "qid": "Q27",
+   "page": 97,
    "multi": true,
    "nrep": 4,
    "situation": "TransLor ouvre trois agences : Nancy, Metz et Épinal. Hiérarchie : Responsable d’exploitation ⊃ Gestionnaire ⊃ Conducteur (un rôle hérite de celui du dessous). Permissions propres : Conducteur : consulter une tournée, saisir une livraison. Gestionnaire : créer et modifier une tournée. Responsable : valider la clôture, extraire les rapports.",
@@ -739,9 +889,9 @@
    "cyber": ""
   },
   {
-   "n": 23,
-   "qid": "Q23",
-   "page": 86,
+   "n": 28,
+   "qid": "Q28",
+   "page": 101,
    "correct": "C",
    "enonce": "Dans une hiérarchie de rôles, le rôle « Responsable » hérite du rôle « Gestionnaire ». Une nouvelle permission est ajoutée au rôle « Gestionnaire ». Que se passe-t-il ?",
    "opts": [
@@ -764,9 +914,9 @@
    "cyber": ""
   },
   {
-   "n": 24,
-   "qid": "Q24",
-   "page": 88,
+   "n": 29,
+   "qid": "Q29",
+   "page": 103,
    "correct": "D",
    "enonce": "Une très petite entreprise de 6 personnes n’a qu’un seul comptable pour émettre et valider les paiements. Que faire quand la séparation des tâches est impossible ?",
    "opts": [
@@ -786,156 +936,6 @@
    "but": "Savoir compenser quand la SoD n’est pas possible.",
    "sondage": false,
    "source": "D. F. Ferraiolo & D. R. Kuhn, « Role-Based Access Controls », 15th National Computer Security Conference, 1992, p. 554-563 ; R. Sandhu, E. Coyne, H. Feinstein & C. Youman, « Role-Based Access Control Models », IEEE Computer 29(2), février 1996 ; ANSI/INCITS 359-2004, « Role Based Access Control » (adoptée le 11 février 2004 ; révisée en 2012)",
-   "cyber": ""
-  },
-  {
-   "n": 25,
-   "qid": "Q25",
-   "page": 93,
-   "correct": "B",
-   "enonce": "Nadia est propriétaire d’un fichier Confidentiel dans un système à contrôle obligatoire. Peut-elle le rendre Public pour le partager ?",
-   "opts": [
-    "Oui : le propriétaire d’un fichier décide toujours de qui peut le consulter",
-    "Non : seul l’administrateur de sécurité change les étiquettes",
-    "Oui, si elle a le même niveau que le fichier, car elle le connaît déjà",
-    "Oui, si elle obtient l’accord écrit de son responsable hiérarchique"
-   ],
-   "expl": [
-    "Faux : c’est le DAC. En MAC, la politique est imposée par le système.",
-    "En MAC, la discrétion est supprimée : être propriétaire ne donne aucun pouvoir sur l’étiquette (le label).",
-    "Faux : le niveau permet l’accès, pas le changement d’étiquette.",
-    "Faux : un accord hiérarchique n’est pas un mécanisme du système ; seul l’administrateur de sécurité peut modifier l’étiquette."
-   ],
-   "part": "PARTIE 5 · POLITIQUE IMPOSÉE PAR LE SYSTÈME",
-   "retenir": "En MAC, l’utilisateur ne change pas les labels.",
-   "but": "Opposer MAC et DAC.",
-   "sondage": false,
-   "source": "U.S. DoD, « Trusted Computer System Evaluation Criteria » (Orange Book), CSC-STD-001-83, août 1983 ; DoD 5200.28-STD, décembre 1985 ; Documentation SELinux et AppArmor (projets Linux) ⚠ (dates et versions à vérifier)",
-   "cyber": ""
-  },
-  {
-   "n": 26,
-   "qid": "Q26",
-   "page": 95,
-   "correct": "C",
-   "enonce": "Omar est habilité (Confidentiel, {Logistique}). Il veut lire un objet (Interne, {Logistique, Douane}). Que décide le système ?",
-   "opts": [
-    "Permis : son niveau est supérieur à celui de l’objet",
-    "Refusé : son niveau est insuffisant",
-    "Refusé : le compartiment Douane lui manque",
-    "Permis si le propriétaire de l’objet est d’accord"
-   ],
-   "expl": [
-    "Faux : le niveau ne suffit pas, les compartiments comptent aussi.",
-    "Faux : Confidentiel est supérieur à Interne.",
-    "Son niveau suffit (Confidentiel ≥ Interne), mais {Logistique, Douane} n’est pas inclus dans {Logistique}.",
-    "Faux : en MAC, l’accord du propriétaire ne compte pas."
-   ],
-   "part": "PARTIE 5 · POLITIQUE IMPOSÉE PAR LE SYSTÈME",
-   "retenir": "Il faut tous les compartiments de l’objet.",
-   "but": "Appliquer la dominance avec compartiments.",
-   "sondage": false,
-   "source": "U.S. DoD, « Trusted Computer System Evaluation Criteria » (Orange Book), CSC-STD-001-83, août 1983 ; DoD 5200.28-STD, décembre 1985 ; Documentation SELinux et AppArmor (projets Linux) ⚠ (dates et versions à vérifier)",
-   "cyber": ""
-  },
-  {
-   "n": 27,
-   "qid": "Q27",
-   "page": 99,
-   "correct": "A",
-   "enonce": "Le service web d’un serveur Linux protégé par SELinux est piraté. Quel est l’apport principal du contrôle obligatoire ?",
-   "opts": [
-    "Le processus piraté reste confiné à son domaine",
-    "L’attaque est impossible",
-    "Le mot de passe de l’administrateur est changé automatiquement",
-    "Tous les fichiers sont chiffrés"
-   ],
-   "expl": [
-    "La politique limite ce que le processus peut lire ou écrire, même s’il est compromis : les dégâts sont bornés.",
-    "Faux : aucun contrôle ne garantit l’absence de compromission.",
-    "Faux : SELinux n’agit pas sur les mots de passe.",
-    "Faux : le chiffrement est une autre mesure."
-   ],
-   "part": "PARTIE 5 · POLITIQUE IMPOSÉE PAR LE SYSTÈME",
-   "retenir": "MAC limite les dégâts d’une compromission.",
-   "but": "Comprendre l’apport pratique du MAC.",
-   "sondage": false,
-   "source": "U.S. DoD, « Trusted Computer System Evaluation Criteria » (Orange Book), CSC-STD-001-83, août 1983 ; DoD 5200.28-STD, décembre 1985 ; Documentation SELinux et AppArmor (projets Linux) ⚠ (dates et versions à vérifier)",
-   "cyber": ""
-  },
-  {
-   "n": 28,
-   "qid": "Q28",
-   "page": 101,
-   "multi": true,
-   "nrep": 6,
-   "situation": "Sujets : Marc (Confidentiel, {Exploitation}) ; Sonia (Confidentiel, {Finance}) ; Léa (Interne, {Exploitation}) ; la directrice (Secret, {RH, Finance, Exploitation}). Objets : Planning tournées (Interne, {Exploitation}) ; Tarifs clients (Confidentiel, {Exploitation}) ; Bilan (Confidentiel, {Finance}) ; Procédures chauffeurs (Public, {}).",
-   "consigne": "Pour chacune des 6 demandes ci-dessous, donnez votre réponse : 1 point par réponse exacte.",
-   "exemple": "",
-   "items": [
-    "Marc lit Planning tournées.",
-    "Léa lit Tarifs clients.",
-    "Sonia lit Bilan.",
-    "Marc lit Bilan.",
-    "La directrice lit Tarifs clients.",
-    "Léa lit Procédures chauffeurs."
-   ],
-   "rows": [
-    [
-     "1. Marc lit Planning",
-     "Confidentiel ≥ Interne et {Exploitation} ⊆ {Exploitation}. PERMIS."
-    ],
-    [
-     "2. Léa lit Tarifs",
-     "Interne < Confidentiel : niveau insuffisant (le compartiment est correct). REFUSÉ."
-    ],
-    [
-     "3. Sonia lit Bilan",
-     "Confidentiel ≥ Confidentiel et {Finance} ⊆ {Finance}. PERMIS."
-    ],
-    [
-     "4. Marc lit Bilan",
-     "Niveau suffisant, mais {Finance} ⊄ {Exploitation} : compartiment manquant (besoin d’en connaître). REFUSÉ."
-    ],
-    [
-     "5. La directrice lit Tarifs",
-     "Secret ≥ Confidentiel et {Exploitation} ⊆ {RH, Finance, Exploitation}. PERMIS."
-    ],
-    [
-     "6. Léa lit Procédures",
-     "Interne ≥ Public et l’ensemble vide est inclus dans tout ensemble. PERMIS."
-    ]
-   ],
-   "table": null,
-   "part": "PARTIE 5 · POLITIQUE IMPOSÉE PAR LE SYSTÈME",
-   "retenir": "Permis : 1, 3, 5, 6. Refusés : 2 (niveau), 4 (compartiment). Deux conditions simultanées : niveau suffisant ET tous les compartiments.",
-   "but": "Appliquer la dominance : niveau ET compartiments.",
-   "source": "U.S. DoD, « Trusted Computer System Evaluation Criteria » (Orange Book), CSC-STD-001-83, août 1983 ; DoD 5200.28-STD, décembre 1985 ; Documentation SELinux et AppArmor (projets Linux) ⚠ (dates et versions à vérifier)",
-   "cyber": ""
-  },
-  {
-   "n": 29,
-   "qid": "Q29",
-   "page": 103,
-   "correct": "C",
-   "enonce": "Inès est habilitée (Secret, {RH, Finance}). Elle veut lire une procédure (Public, {}). Que décide le système ?",
-   "opts": [
-    "Refusé : la procédure n’a aucun compartiment, donc aucune habilitation ne correspond",
-    "Refusé : Inès possède plus de compartiments que la procédure n’en demande",
-    "Permis : le niveau suffit, et l’ensemble vide est inclus dans tout ensemble",
-    "Permis, mais seulement avec l’accord du propriétaire de la procédure"
-   ],
-   "expl": [
-    "Faux : l’absence de compartiment n’impose aucune condition.",
-    "Faux : avoir plus de compartiments n’est jamais un obstacle à la lecture.",
-    "Secret ≥ Public, et {} ⊆ {RH, Finance}. Les deux conditions sont réunies.",
-    "Faux : le propriétaire n’intervient pas en MAC."
-   ],
-   "part": "PARTIE 5 · POLITIQUE IMPOSÉE PAR LE SYSTÈME",
-   "retenir": "Objet sans compartiment : seul le niveau compte.",
-   "but": "Maîtriser le cas de l’ensemble vide.",
-   "sondage": false,
-   "source": "U.S. DoD, « Trusted Computer System Evaluation Criteria » (Orange Book), CSC-STD-001-83, août 1983 ; DoD 5200.28-STD, décembre 1985 ; Documentation SELinux et AppArmor (projets Linux) ⚠ (dates et versions à vérifier)",
    "cyber": ""
   },
   {
@@ -2149,51 +2149,51 @@
  ],
  "ex": [
   {
-   "num": 7,
-   "page": 29,
-   "titre": "BLP : permis ou refusé ?",
+   "num": 5,
+   "page": 22,
+   "titre": "MAC : peut-il lire ?",
    "online": true
   },
   {
    "num": 12,
-   "page": 51,
+   "page": 44,
+   "titre": "BLP : permis ou refusé ?",
+   "online": true
+  },
+  {
+   "num": 17,
+   "page": 66,
    "titre": "Biba : l’intégrité de la comptabilité",
    "online": true
   },
   {
-   "num": 13,
-   "page": 53,
+   "num": 18,
+   "page": 68,
    "titre": "Clark-Wilson : les triplets du TMS",
    "online": true
   },
   {
-   "num": 16,
-   "page": 64,
+   "num": 21,
+   "page": 79,
    "titre": "DAC : trop de liberté sur le partage",
    "online": true
   },
   {
-   "num": 20,
-   "page": 78,
+   "num": 25,
+   "page": 93,
    "titre": "RBAC : la matrice des rôles du TMS",
    "online": true
   },
   {
-   "num": 21,
-   "page": 80,
+   "num": 26,
+   "page": 95,
    "titre": "RBAC : la séparation des tâches",
    "online": true
   },
   {
-   "num": 22,
-   "page": 82,
+   "num": 27,
+   "page": 97,
    "titre": "RBAC : hiérarchie et explosion de rôles",
-   "online": true
-  },
-  {
-   "num": 28,
-   "page": 101,
-   "titre": "MAC : peut-il lire ?",
    "online": true
   },
   {
@@ -2301,47 +2301,47 @@
    "tag": "Q03"
   },
   {
-   "page": 23,
+   "page": 20,
    "tag": "Q04"
   },
   {
-   "page": 25,
+   "page": 22,
    "tag": "Q05"
   },
   {
-   "page": 27,
+   "page": 24,
    "tag": "Q06"
   },
   {
-   "page": 29,
+   "page": 28,
    "tag": "Q07"
   },
   {
-   "page": 36,
+   "page": 31,
    "tag": "Q08"
   },
   {
-   "page": 39,
+   "page": 38,
    "tag": "Q09"
   },
   {
-   "page": 46,
+   "page": 40,
    "tag": "Q10"
   },
   {
-   "page": 48,
+   "page": 42,
    "tag": "Q11"
   },
   {
-   "page": 51,
+   "page": 44,
    "tag": "Q12"
   },
   {
-   "page": 53,
+   "page": 51,
    "tag": "Q13"
   },
   {
-   "page": 59,
+   "page": 54,
    "tag": "Q14"
   },
   {
@@ -2349,7 +2349,7 @@
    "tag": "Q15"
   },
   {
-   "page": 64,
+   "page": 63,
    "tag": "Q16"
   },
   {
@@ -2357,31 +2357,31 @@
    "tag": "Q17"
   },
   {
-   "page": 72,
+   "page": 68,
    "tag": "Q18"
   },
   {
-   "page": 76,
+   "page": 74,
    "tag": "Q19"
   },
   {
-   "page": 78,
+   "page": 76,
    "tag": "Q20"
   },
   {
-   "page": 80,
+   "page": 79,
    "tag": "Q21"
   },
   {
-   "page": 82,
+   "page": 81,
    "tag": "Q22"
   },
   {
-   "page": 86,
+   "page": 87,
    "tag": "Q23"
   },
   {
-   "page": 88,
+   "page": 91,
    "tag": "Q24"
   },
   {
@@ -2393,7 +2393,7 @@
    "tag": "Q26"
   },
   {
-   "page": 99,
+   "page": 97,
    "tag": "Q27"
   },
   {
