@@ -82,6 +82,8 @@ function corrTab() {
 '''
 def patch_enseignant(s):
     # état : génération de partie ; protocole
+    # inscriptions d'une partie précédente (avant « Nouvelle partie ») : ignorées
+    s = sub(s, "if (!o || !o.k || !o.pid) return;", "if (!o || !o.k || !o.pid) return;\n  if (o.k === 'J' && o.g && G.gen && o.g !== G.gen) return;", what='ignore-old-gen')
     s = sub(s, "G = {v:Math.floor(now() / 1000),", "G = {gen:now(), reports:[], v:Math.floor(now() / 1000),", what='newGame')
     s = sub(s, "lb:R.slice(0, 10).map(x => [x.n, x.pts, Math.round(x.tt / 100) / 10, x.ok]), me:{}};",
             "lb:R.slice(0, 10).map(x => [x.n, x.pts, Math.round(x.tt / 100) / 10, x.ok, x.av || '']), me:{}, gen:G.gen || 0, rk:(G.reports || []).slice(-300).map(r => r.id)};", what='buildPub-head')
