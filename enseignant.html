@@ -2742,6 +2742,8 @@ function syncAge() {
   const sec = Math.max(0, Math.round((now() - G.slideSeen) / 1000));
   return (G.lastSlide && G.lastSlide.n ? 'page ' + G.lastSlide.n + ' / ' + AC.PUB.total : 'aucune page reçue') + ' · dernier signal il y a ' + (sec < 90 ? sec + ' s' : Math.round(sec / 60) + ' min');
 }
+// compteur « dernier signal » rafraîchi chaque seconde (sinon il reste figé à la dernière mise à jour de la page)
+setInterval(() => document.querySelectorAll('.syncAge').forEach(e => { e.textContent = syncAge(); }), 1000);
 function beep() { try { const c = new (window.AudioContext || window.webkitAudioContext)(), o = c.createOscillator(), g = c.createGain(); o.connect(g); g.connect(c.destination); o.frequency.value = 880; g.gain.value = .15; o.start(); setTimeout(() => { o.stop(); c.close(); }, 700); } catch (e) {} }
 setInterval(() => {
   try { document.querySelectorAll('.syncAge').forEach(e => { e.textContent = syncAge(); }); } catch (e) {}
