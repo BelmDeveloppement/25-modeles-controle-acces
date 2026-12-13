@@ -2658,7 +2658,7 @@ function uniqName(n, pid) {
 }
 function onMsg(o) {
   if (!o || !o.k || !o.pid) return;
-  if (o.k === 'J' && o.g && G.gen && o.g !== G.gen) return;
+  if (o.k === 'J' && (!o.g || (G.gen && o.g !== G.gen))) return;
   let ch = false, imm = false;
   if (o.k === 'J') {
     const n = String(o.n || '?').trim().slice(0, 16) || '?'; const P = G.pl[o.pid];
