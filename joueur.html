@@ -415,17 +415,18 @@ AC.avHtml = a => a ? `<span style="font-size:1.25em;line-height:1" aria-hidden="
 const H = AC.hash(), SID = H.s || AC.PUB.sid, RELAY = H.r || AC.DEFAULT_RELAY;
 const $ = id => document.getElementById(id);
 if (!SID) { document.body.innerHTML = '<div class="card" style="margin:20px">Lien incomplet. Scannez le QR code affiché par l’enseignant.</div>'; throw new Error('no sid'); }
-const LS = 'ac_player_' + SID;
+const LS = 'ac_player_' + SID, APERCU = H.apercu === '1';
 let me = {}, sent = {}, draft = {}, pub = null, recvAt = 0, status = 'connexion…', lastJoin = 0, rk0 = null, sheet = '', dirty = false;
-try { me = JSON.parse(localStorage.getItem(LS) || '{}'); sent = JSON.parse(localStorage.getItem(LS + '_s') || '{}'); } catch (e) {}
+if (!APERCU) try { me = JSON.parse(localStorage.getItem(LS) || '{}'); sent = JSON.parse(localStorage.getItem(LS + '_s') || '{}'); } catch (e) {}
+if (APERCU) { me = {pid: 'apercu', n: 'Aperçu joueur', av: ''}; document.title = 'JOUEUR · Aperçu joueur (non compté)'; document.body.insertAdjacentHTML('afterbegin', '<div id="apbanner" style="position:fixed;top:0;left:0;right:0;z-index:200;background:#FF8A3D;color:#111;font-weight:800;text-align:center;padding:10px;border-bottom:3px solid #111">■ Aperçu joueur · non compté</div>'); document.body.style.paddingTop = '44px'; }
 if (!me.pid) me.pid = 'p' + AC.rid(8);
-const save = () => { try { localStorage.setItem(LS, JSON.stringify(me)); localStorage.setItem(LS + '_s', JSON.stringify(sent)); } catch (e) {} };
+const save = () => { if (APERCU) return; try { localStorage.setItem(LS, JSON.stringify(me)); localStorage.setItem(LS + '_s', JSON.stringify(sent)); } catch (e) {} };
 const relay = new AC.Relay(RELAY, SID);
-const send = o => relay.post(relay.tP, Object.assign({pid:me.pid}, o));
-relay.sub(relay.tH, 'all', AC.Assembler(s => { pub = s; recvAt = Date.now(); status = 'connecté'; if (pub.gen && me.gen !== pub.gen) { if (me.gen !== undefined) { me = {pid: 'p' + AC.rid(8)}; } me.gen = pub.gen; sent = {}; draft = {}; save(); } if (pub.cur) { me.lq = pub.cur.qid; } (pub.rk || []).forEach(id => { const r = RQ.find(x => x.id === id); if (r && !r.ack) { r.ack = 1; saveRQ(); } }); render(); }), st => { if (st !== 'ok') { status = 'reconnexion…'; tinyStatus(); } });
+const send = o => APERCU ? undefined : relay.post(relay.tP, Object.assign({pid:me.pid}, o));
+relay.sub(relay.tH, 'all', AC.Assembler(s => { pub = s; recvAt = Date.now(); status = 'connecté'; if (!APERCU && pub.gen && me.gen !== pub.gen) { if (me.gen !== undefined) { me = {pid: 'p' + AC.rid(8)}; } me.gen = pub.gen; sent = {}; draft = {}; save(); } if (pub.cur) { me.lq = pub.cur.qid; } (pub.rk || []).forEach(id => { const r = RQ.find(x => x.id === id); if (r && !r.ack) { r.ack = 1; saveRQ(); } }); render(); }), st => { if (st !== 'ok') { status = 'reconnexion…'; tinyStatus(); } });
 function tinyStatus() { const e = $('st'); if (e) e.textContent = status; }
 const key = () => pub && pub.cur ? pub.cur.qid + '#' + pub.cur.k : '';
-const myRec = () => pub && pub.me && pub.me[me.pid];
+const myRec = () => APERCU ? (pub ? [0, 0] : null) : pub && pub.me && pub.me[me.pid];
 
 window.setAv = a => { me.av = a; save(); const n = $('nm') ? $('nm').value : ''; render(); if ($('nm')) $('nm').value = n; };
 window.join = () => {
@@ -433,7 +434,7 @@ window.join = () => {
   if (!n) { $('err').textContent = 'Saisissez un pseudo.'; return; }
   me.n = n; me.av = me.av || AC.AV[0]; save(); send({k:'J', n, av:me.av, re:$('re') && $('re').checked ? 1 : 0, g:me.gen}); lastJoin = Date.now(); status = 'inscription envoyée…'; render();
 };
-window.pick = i => { const k = key(); if (sent[k] !== undefined) return; draft[k] = i; render(); };
+window.pick = i => { if (APERCU) return; const k = key(); if (sent[k] !== undefined) return; draft[k] = i; render(); };
 window.sheetTo = k => { sheet = (sheet === k ? '' : k); if (!sheet && dirty) { dirty = false; render(); return; } renderFx(); };
 window.setW = (i, v) => { const k = key(); const a = draft[k] = draft[k] || ['', '', '']; a[i] = v; const b = $('vw'); if (b) b.disabled = !a.some(x => x.trim()); };
 window.validW = () => {
@@ -466,6 +467,7 @@ function cloudBody(c, q, k, already) {
   return h;
 }
 window.valid = () => {
+  if (APERCU) return;
   const k = key(), i = draft[k]; if (i === undefined || sent[k] !== undefined || !pub || !pub.cur || pub.cur.st !== 'open') return;
   sent[k] = i; save(); send({k:'A', q:pub.cur.qid, ik:pub.cur.k, a:i}); render();
 };
@@ -484,12 +486,13 @@ function topbar() {
   const r = myRec();
   return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid #1F3556;background:#0A1326cc">
    <div><b class="mono" style="color:#29D3FF">JEU 25</b> ${pub && pub.test ? '<span class="pill test">TEST</span>' : ''}<div class="muted">${AC.avHtml(me.av)} ${AC.esc(me.n || '')}</div></div>
-   <div style="text-align:right">${r ? `<div class="mono" style="font-size:1.3em"><b>${r[1]}</b> pts</div><div class="muted">rang ${r[0]} / ${pub.np}</div>` : '<span class="muted">…</span>'}</div></div>`;
+   <div style="text-align:right">${APERCU ? '<span class="muted">■ non compté</span>' : r ? `<div class="mono" style="font-size:1.3em"><b>${r[1]}</b> pts</div><div class="muted">rang ${r[0]} / ${pub.np}</div>` : '<span class="muted">…</span>'}</div></div>`;
 }
 
 /* ---------- jeu 25 : Questions à plusieurs réponses ---------- */
-window.pickM = (ii, i) => { const k = key(); if (sent[k] !== undefined) return; const a = draft[k] = draft[k] || []; a[ii] = i; render(); };
+window.pickM = (ii, i) => { if (APERCU) return; const k = key(); if (sent[k] !== undefined) return; const a = draft[k] = draft[k] || []; a[ii] = i; render(); };
 window.validM = () => {
+  if (APERCU) return;
   const k = key(); if (sent[k] !== undefined || !pub || !pub.cur || pub.cur.st !== 'open') return;
   const q = AC.q(pub.cur.qid), n = q.items.length, d = draft[k] || [], a = q.items.map((_, i) => d[i] === undefined ? -1 : d[i]), got = a.filter(x => x >= 0).length;
   if (!got) return;
@@ -530,7 +533,7 @@ function multiBody(c, q, k, already) {
 }
 /* ---------- jeu 25 : Rappel, Signaler ---------- */
 const RQK = LS + '_rq';
-let RQ = []; try { RQ = JSON.parse(localStorage.getItem(RQK) || '[]'); } catch (e) {}
+let RQ = []; if (!APERCU) try { RQ = JSON.parse(localStorage.getItem(RQK) || '[]'); } catch (e) {}
 const saveRQ = () => { try { localStorage.setItem(RQK, JSON.stringify(RQ.slice(-60))); } catch (e) {} };
 function flushRQ() { if (!me.n) return; RQ.filter(r => !r.ack).slice(0, 10).forEach(r => send(Object.assign({k:'R'}, r, {ack: undefined}))); }
 setInterval(flushRQ, 8000);
@@ -559,7 +562,7 @@ function fxHtml() {
   const dis = pub && pub.test_final;
   const B = (k, t) => `<button class="btn alt ${sheet === k ? 'on' : ''}" ${k === 'rappel' && dis ? 'disabled' : ''} onclick="sheetTo('${k}')">${t}</button>`;
   return `${S ? `<div class="sheet"><h2 class="mono" style="color:#29D3FF">${AC.esc(S.t)}</h2>${S.h}<p><button class="btn alt" onclick="sheetTo('${sheet}')">Fermer</button></p></div>` : ''}
-   <div class="fxbar" style="flex-wrap:wrap">${B('rappel', '↩ Rappel')}${B('signal', '⚑ Signaler')}${B('translor', '🏢 TransLor')}${B('jeu', '🎮 Le jeu')}${B('aide', '❓ Aide')}</div>`;
+   <div class="fxbar" style="flex-wrap:wrap">${B('rappel', '↩ Rappel')}${APERCU ? '' : B('signal', '⚑ Signaler')}${B('translor', '🏢 TransLor')}${B('jeu', '🎮 Le jeu')}${B('aide', '❓ Aide')}</div>`;
 }
 /* ---------- jeu 25 : test final noté (règle 33), côté JOUEUR ---------- */
 /* © 2026 SAS BELM DEVELOPPEMENT. Tous droits réservés. */
