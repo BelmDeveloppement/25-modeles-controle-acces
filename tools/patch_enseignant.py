@@ -84,21 +84,19 @@ def patch_enseignant(s):
     # inscriptions d'une partie précédente (avant « Nouvelle partie ») : ignorées, y compris celles sans génération (rejeu de l'historique du relais)
     s = sub(s, "if (!o || !o.k || !o.pid) return;", "if (!o || !o.k || !o.pid) return;\n  if (o.k === 'J' && (!o.g || (G.gen && o.g !== G.gen))) return;", what='ignore-old-gen')
     s = sub(s, "G = {v:Math.floor(now() / 1000),", "G = {gen:now(), reports:[], v:Math.floor(now() / 1000),", what='newGame')
+    # séance : création par le moteur commun (tools/moteur/partie.js)
+    n_ = len(re.findall(r"  G = \{gen:now\(\), reports:\[\].*?\n", s, flags=re.S))
+    s = re.sub(r"  G = \{gen:now\(\), reports:\[\].*?\n", lambda m: "  G = AC.creerSeance({test: !!test, rl, fixed, now: now(), rid: AC.rid, sidBase: AC.PUB.sid || '', relayDefaut: AC.DEFAULT_RELAY});\n", s, count=1)
+    assert n_ == 1 and 'AC.creerSeance' in s, 'newGame'
+
     s = sub(s, "lb:R.slice(0, 10).map(x => [x.n, x.pts, Math.round(x.tt / 100) / 10, x.ok]), me:{}};",
             "lb:R.slice(0, 10).map(x => [x.n, x.pts, Math.round(x.tt / 100) / 10, x.ok, x.av || '']), me:{}, gen:G.gen || 0, rk:(G.reports || []).slice(-300).map(r => r.id)};", what='buildPub-head')
     s = sub(s, "    } else if (c.st === 'rev') {\n      const cnt = [0, 0, 0, 0];",
             "    } else if (c.st === 'rev' && q.type === 'multi') {\n      const cnt = q.items.map(() => [0, 0, 0, 0]); Object.keys(c.ans).forEach(p => c.ans[p].a.forEach((x, i) => { if (x >= 0) cnt[i][x]++; }));\n      P.rev = {rep:SEC.q[c.qid][0], exp:SEC.q[c.qid][1], cnt, r:c.res || {}, dt:DT};\n    } else if (c.st === 'rev') {\n      const cnt = [0, 0, 0, 0];", what='buildPub-rev')
+    # inscriptions : moteur commun (tools/moteur/inscriptions.js), reprise et avatar inclus
     s = sub(s, "if (!P) { if (nPl() >= 40) return; G.pl[o.pid] = {n:uniqName(n, o.pid), pts:0, tt:0, ok:0, streak:0, res:{}, j:now()}; ch = true; imm = true; }",
-            """if (!P) {
-      const old = o.re ? Object.keys(G.pl).find(p => p !== o.pid && G.pl[p].n.toLowerCase() === n.toLowerCase()) : null;
-      if (old) {   // reprise de partie sur un autre appareil : même joueur, pas compté deux fois
-        G.pl[o.pid] = G.pl[old]; delete G.pl[old]; const c0 = G.cur;
-        if (c0) { if (c0.ans[old]) { c0.ans[o.pid] = c0.ans[old]; delete c0.ans[old]; } if (c0.res && c0.res[old]) { c0.res[o.pid] = c0.res[old]; delete c0.res[old]; } }
-        if (o.av) G.pl[o.pid].av = String(o.av).slice(0, 4); ch = true; imm = true;
-      } else { if (nPl() >= 40) return; G.pl[o.pid] = {n:uniqName(n, o.pid), av:String(o.av || '').slice(0, 4), pts:0, tt:0, ok:0, streak:0, res:{}, j:now()}; ch = true; imm = true; }
-    }""", what='join')
-    s = sub(s, "else if (P.n.replace(/ \\d+$/, '') !== n) { P.n = uniqName(n, o.pid); ch = true; imm = true; }",
-            "else if (P.n.replace(/ \\d+$/, '') !== n) { P.n = uniqName(n, o.pid); ch = true; imm = true; }\n    else if (o.av && P.av !== String(o.av).slice(0, 4)) { P.av = String(o.av).slice(0, 4); ch = true; }", what='join-av')
+            "const r = AC.inscrire(G, o, {now: now(), max: 40}); ch = r.ch; imm = r.imm;", what='join-moteur')
+    s = sub(s, "else if (P.n.replace(/ \\d+$/, '') !== n) { P.n = uniqName(n, o.pid); ch = true; imm = true; }", "", what='join-av-moteur')
     s = sub(s, "const c = G.cur, P = G.pl[o.pid], a = +o.a;\n    if (!P || !c || c.st !== 'open' || o.q !== c.qid || o.ik !== c.k || c.ans[o.pid] || !(a >= 0 && a < 4)) return;\n    c.ans[o.pid] = {a, ms:now() - c.t0}; ch = true;",
             """const c = G.cur, P = G.pl[o.pid], mq = c && AC.q(c.qid).type === 'multi';
     let a = +o.a;
@@ -156,7 +154,6 @@ def patch_enseignant(s):
     s = s[:i] + open(os.path.join(R, 'tools', 'test_tdc.js'), encoding='utf8').read() + '\n' + s[i:]
     s = sub(s, "if (relay) relay.pubState(buildPub()); }", "if (relay) relay.pubState(Object.assign(buildPub(), {tf:testPub(), test_final:G.T && G.T.st === 'open' ? 1 : 0})); }", what='publish-tf')
     s = sub(s, "  else if (o.k === 'R') {   // signalement", "  else if (o.k === 'T' || o.k === 'TP') { testMsg(o); return; }\n  else if (o.k === 'R') {   // signalement", what='onMsg-test')
-    s = sub(s, "G.pl[o.pid] = G.pl[old]; delete G.pl[old]; const c0 = G.cur;", "G.pl[o.pid] = G.pl[old]; delete G.pl[old]; const c0 = G.cur;\n        if (G.T && G.T.res[old]) { G.T.res[o.pid] = G.T.res[old]; delete G.T.res[old]; }", what='rebind-test')
     s = sub(s, "['sign', 'Signalements (' + (G.reports || []).length + ')'], ['guide', 'Guide']];", "['sign', 'Signalements (' + (G.reports || []).length + ')'], ['test', 'Test final' + (G.T ? (G.T.st === 'open' ? ' ●' : ' ■') : '')], ['guide', 'Guide']];", what='tabs-test')
     s = sub(s, "tab === 'sign' ? signTab() : guideTab();", "tab === 'sign' ? signTab() : tab === 'test' ? testTab() : guideTab();", what='render-test')
     s = sub(s, "try { SEC = await unlock(code); }", "try { SEC = await unlock(code); SEC.T = await unlockBlob(AC.TENC, code); }", what='unlock-test')
