@@ -13,8 +13,7 @@ function revealMulti(c, q) {
   Object.keys(G.pl).forEach(pid => {
     const P = G.pl[pid], a = c.ans[pid];
     if (!a) { P.streak = 0; c.res[pid] = [rep.map(() => -1), 0, 0, 0, 0, 0, mult, rk0[pid], 0, 0]; P.res[c.qid] = {a:null, ms:null, g:0, ok:0, n:rep.length}; return; }
-    const nOK = a.a.reduce((t, x, i) => t + (x === rep[i] ? 1 : 0), 0), late = a.ms > c.dur * 1000 + AC.GRACE;
-    const gain = Math.round(nOK * AC.BASE * (late ? AC.LATE : 1)) * mult;
+    const nOK = a.a.reduce((t, x, i) => t + (x === rep[i] ? 1 : 0), 0), gp2 = AC.gainPlusieursReponses(nOK, a.ms, c.dur, mult), gain = gp2.gain, late = gp2.late;
     P.pts += gain; P.ok += nOK; if (nOK) P.tt += a.ms; P.streak = nOK === rep.length ? P.streak + 1 : 0;
     c.res[pid] = [a.a, gain, nOK === rep.length ? 1 : 0, gain / mult, 0, 0, mult, rk0[pid], late ? 1 : 0, nOK];
     P.res[c.qid] = {a:a.a, ms:a.ms, g:gain, ok:nOK, n:rep.length, late:late ? 1 : 0};
@@ -39,7 +38,7 @@ window.nouvellePartie = () => {
     if (!confirm('⚠ Les résultats du test final ne sont PAS exportés (ou ont changé depuis le dernier export). OK = les effacer définitivement. Annuler = revenir pour exporter (onglet Test final).')) { tab = 'test'; scheduleRender(); return; }
   }
   if (!confirm('NOUVELLE PARTIE : remet tout à zéro (joueurs, points, Questions jouées, écran projeté et écrans des joueurs). Les signalements sont conservés (exportez-les avant si besoin). Continuer ?')) return;
-  G.T = null; G.pl = {}; G.cur = null; G.played = {}; G.qdone = {}; G.ended = false; G.pend = null; G.lastSlide = null; G.gen = now();
+  G = AC.remettreAZero(G, now());
   ui.note = 'Nouvelle partie : tout est remis à zéro. Les joueurs reviennent à l’écran de saisie, pseudo et avatar pré-remplis.'; tab = 'pilot'; commit(true);
 };
 const RST = {a:'● à approuver par l’enseignant', ok:'✓ approuvé', ko:'✗ rejeté'};
