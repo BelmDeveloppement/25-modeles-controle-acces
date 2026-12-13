@@ -56,7 +56,23 @@ def common(s, title, page):
 # Pilote du moteur commun (lot 5) : modules partagés injectés après « const AC = {}; ».
 # Les copies de la page restent en place ; l'injection doit rester sans effet de bord (vérifié par les tests).
 MOTEUR = ['transport-relais', 'regles', 'inscriptions', 'inscriptions-joueur', 'partie', 'points']
+def unites(texte):
+    # Découpe un module en unités : chaque « AC. … » avec les lignes de suite (sans commentaires).
+    lignes = [l for l in texte.split('\n') if l.strip() and not l.startswith(('/*', '//', ' *'))]
+    out, cur = [], []
+    for l in lignes:
+        if l.startswith('AC.') and cur: out.append('\n'.join(cur)); cur = []
+        cur.append(l)
+    if cur: out.append('\n'.join(cur))
+    return out
 def moteur(s):
+    # 1) retire de la page les copies identiques aux modules (chaque unité doit exister exactement une fois)
+    for m in MOTEUR:
+        for u in unites(rd('tools/moteur/%s.js' % m)):
+            if u.startswith('AC.PUB') or u.startswith('AC.INFO'): continue
+            if s.count(u + '\n') == 1: s = s.replace(u + '\n', '', 1)
+            elif s.count(u) == 1: s = s.replace(u, '', 1)
+    # 2) injecte les modules après « const AC = {}; »
     bloc = '\n'.join('/* moteur : %s */\n' % m + rd('tools/moteur/%s.js' % m) for m in MOTEUR)
     return sub(s, 'const AC = {};', 'const AC = {};\n' + bloc, what='moteur')
 
