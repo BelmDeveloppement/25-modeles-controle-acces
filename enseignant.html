@@ -3062,6 +3062,13 @@ function exportCSV() {
 const baseHash = () => 's=' + G.sid + (G.relay !== AC.DEFAULT_RELAY ? '&r=' + encodeURIComponent(G.relay) : '') + (AC.hash().ws ? '&ws=' + encodeURIComponent(AC.hash().ws) : '');
 window.joinUrl = () => { const u = new URL('joueur.html', location.href); u.hash = baseHash(); return u.href; };
 window.projUrl = () => { const u = new URL('classement.html', location.href); u.hash = baseHash(); return u.href; };
+window.apercuJoueur = () => {
+  let o = document.getElementById('apov');
+  if (!o) { o = document.createElement('div'); o.id = 'apov'; o.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:500;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px';
+    o.innerHTML = '<div style="display:flex;gap:8px;align-items:center"><b>Aperçu joueur · non compté</b><button class="btn alt sm" onclick="document.getElementById(\'apov\').remove()">Fermer</button></div><iframe id="apfr" style="width:375px;height:80vh;border:2px solid #FF8A3D;border-radius:12px;background:#050A14"></iframe>';
+    document.body.appendChild(o); }
+  const u = new URL('joueur.html', location.href); u.hash = baseHash() + '&apercu=1'; document.getElementById('apfr').src = u.href;
+};
 function qrSvg(text, size) { const q = qrcode(0, 'M'); q.addData(text); q.make(); return q.createSvgTag({cellSize:Math.max(2, Math.floor(size / q.getModuleCount())), margin:2, scalable:true}); }
 window.copyTxt = (t) => { try { navigator.clipboard.writeText(t); } catch (e) {} };
 
@@ -3091,7 +3098,7 @@ function header() {
    <div><h1 style="margin:0">Jeu 25 · TDC ${G.test ? '<span class="pill test">MODE TEST</span>' : '<span class="pill live">SÉANCE RÉELLE</span>'}</h1><span class="muted">${AC.PORTS(12)} ${AC.esc(relayStatus)}</span></div>
    <div style="text-align:right"><div class="muted">Synchro PowerPoint</div>${syncBadge()}<div class="muted syncAge">${syncAge()}</div><div><b>${n}</b> joueur${n > 1 ? 's' : ''} connecté${n > 1 ? 's' : ''}</div></div></div>
    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">${tabs.map(t => `<button class="btn ${tab === t[0] ? '' : 'alt'} sm" onclick="window.setTab('${t[0]}')">${t[1]}</button>`).join('')}
-   <span style="flex:1"></span><button class="btn alt sm" onclick="window.open(projUrl(),'_blank')">Ouvrir le classement projeté ↗</button><button class="btn alt sm" onclick="window.exportCSV()">Exporter CSV</button><button class="btn red sm" onclick="window.nouvellePartie()">↺ Nouvelle partie</button></div>`;
+   <span style="flex:1"></span><button class="btn alt sm" onclick="window.apercuJoueur()">Aperçu joueur</button><button class="btn alt sm" onclick="window.open(projUrl(),'_blank')">Ouvrir le classement projeté ↗</button><button class="btn alt sm" onclick="window.exportCSV()">Exporter CSV</button><button class="btn red sm" onclick="window.nouvellePartie()">↺ Nouvelle partie</button></div>`;
 }
 window.setTab = t => { tab = t; render(true); };
 window.exportCSV = exportCSV;

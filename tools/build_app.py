@@ -79,9 +79,10 @@ def moteur(s):
 exec(open(os.path.join(R, 'tools', 'patch_joueur.py'), encoding='utf8').read())
 exec(open(os.path.join(R, 'tools', 'patch_enseignant.py'), encoding='utf8').read())
 exec(open(os.path.join(R, 'tools', 'patch_classement.py'), encoding='utf8').read())
+exec(open(os.path.join(R, 'tools', 'patch_apercu.py'), encoding='utf8').read())
 
-wr('joueur.html', patch_joueur(moteur(common(rd('engine/joueur.html'), 'JOUEUR · Jeu 25 · Modèles de contrôle d’accès', 'joueur'))))
-wr('enseignant.html', patch_enseignant(moteur(common(rd('engine/enseignant.html'), 'TDC · Jeu 25 · tour de contrôle', 'enseignant'))).replace('diapo ', 'page '))
+wr('joueur.html', patch_apercu_joueur(patch_joueur(moteur(common(rd('engine/joueur.html'), 'JOUEUR · Jeu 25 · Modèles de contrôle d’accès', 'joueur')))))
+wr('enseignant.html', patch_apercu_tdc(patch_enseignant(moteur(common(rd('engine/enseignant.html'), 'TDC · Jeu 25 · tour de contrôle', 'enseignant')))).replace('diapo ', 'page '))
 wr('classement.html', patch_classement(common(rd('engine/classement.html'), 'PROJECTION · Jeu 25 · classement', 'classement')))
 idx = rd('engine/index.html')
 import re as _re
