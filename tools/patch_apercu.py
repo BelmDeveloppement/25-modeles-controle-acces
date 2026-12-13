@@ -20,7 +20,7 @@ def patch_apercu_joueur(s):
             "let RQ = []; if (!APERCU) try { RQ = JSON.parse(localStorage.getItem(RQK) || '[]'); } catch (e) {}", what='ap-rq')
     s = sub(s, "<div style=\"text-align:right\">${r ? `<div class=\"mono\" style=\"font-size:1.3em\"><b>${r[1]}</b> pts</div>",
             "<div style=\"text-align:right\">${APERCU ? '<span class=\"muted\">■ non compté</span>' : r ? `<div class=\"mono\" style=\"font-size:1.3em\"><b>${r[1]}</b> pts</div>", what='ap-topbar')
-    s = sub(s, "${B('signal', '⚑ Signaler')}", "${APERCU ? '' : B('signal', '⚑ Signaler')}", what='ap-signal')
+    s = sub(s, "${B('signal', '⚑ Signaler')}", "${APERCU ? '<button class=\"btn alt\" disabled aria-disabled=\"true\" style=\"opacity:.5\">⚑ Signaler (inactif en aperçu)</button>' : B('signal', '⚑ Signaler')}", what='ap-signal')
     s = sub(s, "if (pub.gen && me.gen !== pub.gen) {", "if (!APERCU && pub.gen && me.gen !== pub.gen) {", what='ap-gen')
     s = sub(s, "window.pick = i => { const k = key(); if (sent[k] !== undefined) return;",
             "window.pick = i => { if (APERCU) return; const k = key(); if (sent[k] !== undefined) return;", what='ap-pick')
