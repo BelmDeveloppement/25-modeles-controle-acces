@@ -562,7 +562,7 @@ function fxHtml() {
   const dis = pub && pub.test_final;
   const B = (k, t) => `<button class="btn alt ${sheet === k ? 'on' : ''}" ${k === 'rappel' && dis ? 'disabled' : ''} onclick="sheetTo('${k}')">${t}</button>`;
   return `${S ? `<div class="sheet"><h2 class="mono" style="color:#29D3FF">${AC.esc(S.t)}</h2>${S.h}<p><button class="btn alt" onclick="sheetTo('${sheet}')">Fermer</button></p></div>` : ''}
-   <div class="fxbar" style="flex-wrap:wrap">${B('rappel', '↩ Rappel')}${APERCU ? '' : B('signal', '⚑ Signaler')}${B('translor', '🏢 TransLor')}${B('jeu', '🎮 Le jeu')}${B('aide', '❓ Aide')}</div>`;
+   <div class="fxbar" style="flex-wrap:wrap">${B('rappel', '↩ Rappel')}${APERCU ? '<button class="btn alt" disabled aria-disabled="true" style="opacity:.5">⚑ Signaler (inactif en aperçu)</button>' : B('signal', '⚑ Signaler')}${B('translor', '🏢 TransLor')}${B('jeu', '🎮 Le jeu')}${B('aide', '❓ Aide')}</div>`;
 }
 /* ---------- jeu 25 : test final noté (règle 33), côté JOUEUR ---------- */
 /* © 2026 SAS BELM DEVELOPPEMENT. Tous droits réservés. */
