@@ -2735,7 +2735,7 @@ window.doUnlock = async () => {
 /* ---------- état ---------- */
 function newGame(test, rl, fixed) {
   if (fixed === undefined) fixed = !test;   // vraie séance : adresse joueur fixe (celle du PowerPoint)
-  G = {gen:now(), reports:[], v:Math.floor(now() / 1000), kseq:Math.floor(now() / 1000), rescue:!!test, test:!!test, sid:(AC.PUB.sid || '') + (fixed ? '' : AC.rid(6)), relay:rl || AC.DEFAULT_RELAY, pl:{}, cur:null, played:{}, qdone:{}, auto:'direct', pend:null, slideSeen:0, lastSlide:null, ended:false, autoRev:false, t0:now()};
+  G = AC.creerSeance({test: !!test, rl, fixed, now: now(), rid: AC.rid, sidBase: AC.PUB.sid || '', relayDefaut: AC.DEFAULT_RELAY});
   connect(); commit(true);
 }
 function resumeGame(s) { G = s; G.pend = null; connect(); commit(true); }

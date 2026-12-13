@@ -84,6 +84,11 @@ def patch_enseignant(s):
     # inscriptions d'une partie précédente (avant « Nouvelle partie ») : ignorées, y compris celles sans génération (rejeu de l'historique du relais)
     s = sub(s, "if (!o || !o.k || !o.pid) return;", "if (!o || !o.k || !o.pid) return;\n  if (o.k === 'J' && (!o.g || (G.gen && o.g !== G.gen))) return;", what='ignore-old-gen')
     s = sub(s, "G = {v:Math.floor(now() / 1000),", "G = {gen:now(), reports:[], v:Math.floor(now() / 1000),", what='newGame')
+    # séance : création par le moteur commun (tools/moteur/partie.js)
+    n_ = len(re.findall(r"  G = \{gen:now\(\), reports:\[\].*?\n", s, flags=re.S))
+    s = re.sub(r"  G = \{gen:now\(\), reports:\[\].*?\n", lambda m: "  G = AC.creerSeance({test: !!test, rl, fixed, now: now(), rid: AC.rid, sidBase: AC.PUB.sid || '', relayDefaut: AC.DEFAULT_RELAY});\n", s, count=1)
+    assert n_ == 1 and 'AC.creerSeance' in s, 'newGame'
+
     s = sub(s, "lb:R.slice(0, 10).map(x => [x.n, x.pts, Math.round(x.tt / 100) / 10, x.ok]), me:{}};",
             "lb:R.slice(0, 10).map(x => [x.n, x.pts, Math.round(x.tt / 100) / 10, x.ok, x.av || '']), me:{}, gen:G.gen || 0, rk:(G.reports || []).slice(-300).map(r => r.id)};", what='buildPub-head')
     s = sub(s, "    } else if (c.st === 'rev') {\n      const cnt = [0, 0, 0, 0];",
