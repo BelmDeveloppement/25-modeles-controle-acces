@@ -48,6 +48,276 @@ pre.ctx{margin:.5em 0;padding:10px 12px;background:#050A14;border:1px solid var(
 body{max-width:1100px;margin:0 auto;padding:10px}</style></head><body><div id="lock" class="card wrap" style="max-width:420px;margin:60px auto"><h2>Tour de contrôle</h2><p>Ouvrez cette page avec votre <b>lien secret</b> (il contient la clé). À défaut, collez la clé ici :</p><input id="code" type="password" style="width:100%;padding:10px;background:#050A14;color:#E8F1FF;border:1px solid #1F3556;border-radius:8px" onkeydown="if(event.key==='Enter')doUnlock()"><p id="uerr" class="ko"></p><button class="btn go" onclick="doUnlock()">Entrer</button><p class="muted">La clé déchiffre les corrigés ; elle n’est jamais envoyée aux joueurs ni au serveur (elle reste après le #).</p></div><div id="app" style="display:none"></div><script>/* © 2026 SAS BELM DEVELOPPEMENT. Tous droits réservés.  Jeu 25 : application d'interaction (moteur LAN Live), cours « Modèles de contrôle d'accès ». */
 'use strict';
 const AC = {};
+/* moteur : transport-relais */
+/* © 2026 SAS BELM DEVELOPPEMENT. Tous droits réservés. */
+/* Transport des jeux en direct : relais Cloudflare en WebSocket (principal), ntfy (secours).                */
+/* Extrait à l'identique de lan-live (jeu 22, moteur de référence). Charger après : const AC = {};         */
+AC.sleep = ms => new Promise(r => setTimeout(r, ms));
+AC.rid = n => { const a = 'abcdefghjkmnpqrstuvwxyz23456789'; let s = ''; const b = new Uint8Array(n); crypto.getRandomValues(b); b.forEach(x => s += a[x % a.length]); return s; };
+AC.hash = () => { const o = {}; location.hash.replace(/^#/, '').split('&').forEach(p => { const i = p.indexOf('='); if (i > 0) o[p.slice(0, i)] = decodeURIComponent(p.slice(i + 1)); }); return o; };
+AC.CH = 1500; AC.CHW = 50000;
+AC.DEFAULT_WS = 'wss://cpro-relay.belmdeveloppement.workers.dev/ps';   // relais Cloudflare (WebSocket, port 443) ; ntfy reste le repli
+AC.Relay = function (base, sid, ws) {
+  this.base = (base || AC.DEFAULT_RELAY).replace(/\/+$/, '');
+  this.tH = 'ac' + sid + 'h'; this.tP = 'ac' + sid + 'p'; this.tS = 'ac' + sid + 's';
+  this.room = sid;
+  const h = AC.hash(); this.wsBase = h.ws === '0' ? '' : (h.ws || (ws === undefined ? AC.DEFAULT_WS : ws));
+  this._subs = {}; this._acks = {}; this._seen = new Set(); this._ws = null; this._wsUp = false; this._fails = 0; this._dead = false;
+};
+AC.Relay.prototype.useWs = function (topic) { return !!this.wsBase && (topic === this.tH || topic === this.tP || topic === this.tS); };
+AC.Relay.prototype.wsUp = function () { return this._wsUp; };
+AC.Relay.prototype._statusAll = function () { Object.keys(this._subs).forEach(t => this._subs[t].upd && this._subs[t].upd()); };
+AC.Relay.prototype._wsOpen = function () {
+  if (!this.wsBase || this._ws || this._dead) return;
+  let w; try { w = new WebSocket(this.wsBase + (this.wsBase.indexOf('?') > 0 ? '&' : '?') + 'room=' + encodeURIComponent(this.room)); }
+  catch (e) { this._wsRetry(); return; }
+  this._ws = w; let ping = null, closed = false;
+  w.onopen = () => {
+    this._wsUp = true; this._fails = 0;
+    Object.keys(this._subs).forEach(t => { if (this._subs[t].ws) w.send(JSON.stringify({a: 'sub', t, since: this._subs[t].last})); });
+    ping = setInterval(() => { try { w.send('ping'); } catch (e) {} }, 25000);
+    this._statusAll();
+  };
+  w.onmessage = e => {
+    if (e.data === 'pong') return;
+    let m; try { m = JSON.parse(e.data); } catch (x) { return; }
+    if (m.a === 'ack') { const k = this._acks[m.u]; if (k) { clearTimeout(k.t); delete this._acks[m.u]; if (m.n === 0 && k.fb) k.fb(); } return; }
+    if (m.a !== 'msg') return;
+    const s = this._subs[m.t]; if (!s) return;
+    s.last = m.id;
+    let o; try { o = JSON.parse(m.m); } catch (x) { return; }
+    s.cb(o, m.t === this.tS && m.ts ? {time: m.ts / 1000, ws: true} : undefined);   // sujet diapos : horodatage serveur (pour ignorer les diapos d'avant l'ouverture)
+  };
+  const end = () => {
+    if (closed) return; closed = true; clearInterval(ping);
+    this._ws = null; this._wsUp = false; this._fails++; this._statusAll(); this._wsRetry();
+  };
+  w.onclose = end; w.onerror = end;
+};
+AC.Relay.prototype._wsRetry = function () { if (this._dead) return; setTimeout(() => this._wsOpen(), Math.min(15000, 1000 * Math.pow(2, Math.min(this._fails, 4)))); };
+AC.Relay.prototype._wsSend = function (o) { try { this._ws.send(JSON.stringify(o)); return true; } catch (e) { return false; } };
+AC.Relay.prototype._ntfy = async function (topic, body) {
+  for (let i = 0; i < 5; i++) {
+    try { const r = await fetch(this.base + '/' + topic, {method: 'POST', body}); if (r.ok) return true; if (r.status === 429) await AC.sleep(4000); }
+    catch (e) { /* réseau */ }
+    await AC.sleep(500 * (i + 1));
+  }
+  return false;
+};
+/* post : par WebSocket si disponible (avec repli sur ntfy si personne n'écoute ou pas d'accusé), sinon par ntfy */
+AC.Relay.prototype.post = async function (topic, obj) {
+  obj = Object.assign({_u: AC.rid(10)}, obj);
+  const body = JSON.stringify(obj);
+  if (this.useWs(topic) && this._wsUp) {
+    const fb = () => this._ntfy(topic, body);
+    const t = setTimeout(() => { delete this._acks[obj._u]; fb(); }, 2500);
+    this._acks[obj._u] = {t, fb};
+    if (this._wsSend({a: 'pub', t: topic, m: body, u: obj._u})) return true;
+    clearTimeout(t); delete this._acks[obj._u];
+  }
+  return this._ntfy(topic, body);
+};
+AC.Relay.prototype.sub = function (topic, since, onmsg, onstatus) {
+  let last = since, es = null, dead = false, esOk = false;
+  const seen = this._seen;
+  const deliver = (o, m) => {
+    if (o && o._u) { if (seen.has(o._u)) return; seen.add(o._u); if (seen.size > 20000) seen.clear(); }
+    onmsg(o, m);
+  };
+  const upd = () => onstatus && onstatus(esOk || this._wsUp ? 'ok' : 'retry');
+  const open = () => {
+    if (dead) return;
+    es = new EventSource(this.base + '/' + topic + '/sse?since=' + encodeURIComponent(last));
+    es.onopen = () => { esOk = true; upd(); };
+    es.onerror = () => { esOk = false; upd(); try { es.close(); } catch (e) {} setTimeout(open, this._wsUp ? 15000 : 2500); };
+    es.onmessage = e => {
+      let m; try { m = JSON.parse(e.data); } catch (x) { return; }
+      if (m.event && m.event !== 'message') return;
+      if (m.id) last = m.id;
+      let o; try { o = JSON.parse(m.message); } catch (x) { return; }
+      deliver(o, m);
+    };
+  };
+  open();
+  if (this.useWs(topic)) {
+    this._subs[topic] = {last: 0, cb: (o, mm) => deliver(o, mm), ws: true, upd};
+    if (this._wsUp) this._wsSend({a: 'sub', t: topic, since: 0}); else this._wsOpen();
+  }
+  return () => { dead = true; try { es.close(); } catch (e) {} delete this._subs[topic]; };
+};
+AC.Relay.prototype.pubState = function (st) {
+  const s = JSON.stringify(st), n = Math.ceil(s.length / AC.CH);
+  const ntfyGo = () => {               // copie sur ntfy (repli) : seulement si le relais ne suffit pas, pour ménager le quota de ntfy.sh
+    this._pending = {v: st.v, s, n};
+    if (this._busy) return;
+    this._busy = true;
+    (async () => {
+      while (this._pending) {
+        const p = this._pending; this._pending = null;
+        let ok = true;
+        for (let i = 0; i < p.n && ok; i++) ok = await this._ntfy(this.tH, JSON.stringify({_u: AC.rid(10), v: p.v, i, n: p.n, d: p.s.slice(i * AC.CH, (i + 1) * AC.CH)}));
+        this.lastOk = ok;
+      }
+      this._busy = false;
+    })();
+  };
+  if (this.wsBase && this._wsUp) {     // WebSocket : état complet en un ou quelques gros messages, immédiat
+    const k = Math.ceil(s.length / AC.CHW);
+    let sent = true;
+    for (let i = 0; i < k; i++) {
+      const u = AC.rid(10);
+      if (i === 0) {                   // accusé du relais : si aucun abonné (n=0) ou pas de réponse en 2,5 s, on recopie sur ntfy
+        const t = setTimeout(() => { delete this._acks[u]; ntfyGo(); }, 2500);
+        this._acks[u] = {t, fb: ntfyGo};
+      }
+      if (!this._wsSend({a: 'pub', t: this.tH, m: JSON.stringify({_u: AC.rid(10), v: st.v, i, n: k, d: s.slice(i * AC.CHW, (i + 1) * AC.CHW)}), u: i === 0 ? u : undefined})) sent = false;
+    }
+    if (sent && AC.hash().ntfy !== '1') return;     // ajouter « &ntfy=1 » au lien de la tour pour toujours doubler sur ntfy
+  }
+  ntfyGo();
+};
+AC.Assembler = function (cb) {
+  const parts = {}; let cur = -1;
+  return o => {
+    if (o == null || o.v == null || o.v < cur) return;
+    const key = o.v + '/' + o.n, p = parts[key] || (parts[key] = {n: o.n, a: []});
+    p.a[o.i] = o.d;
+    let ok = true; for (let i = 0; i < p.n; i++) if (p.a[i] == null) ok = false;
+    if (ok && o.v > cur) {
+      cur = o.v;
+      try { cb(JSON.parse(p.a.join(''))); } catch (e) { console.error(e); }
+      Object.keys(parts).forEach(k => { if (parseInt(k, 10) < cur) delete parts[k]; });
+    }
+  };
+};
+
+/* ---------------- Habillage : salle réseau / supervision ---------------- */
+AC.DEFAULT_RELAY = 'https://ntfy.sh';
+
+/* moteur : regles */
+/* © 2026 SAS BELM DEVELOPPEMENT. Tous droits réservés. */
+/* Moteur de jeu : constantes et fonctions pures (sans DOM ni réseau). Extrait à l'identique de lan-live (jeu 22). */
+/* Charger après : const AC = {};  (et AC.PUB pour q() et grp()) */
+AC.LET = ['A', 'B', 'C', 'D'];
+AC.LCOL = ['#3B82F6', '#F0E442', '#E8710A', '#D946EF'];   // A à D : couleurs de VLAN 10, 20, 30, 40
+AC.VLAN = [10, 20, 30, 40];
+AC.BASE = 100; AC.SPEED = 50; AC.STREAK = 10; AC.STREAKMAX = 5;
+AC.LATE = 0.5; AC.GRACE = 1500;   // réponse tardive (après le chrono) : moitié des points de base, sans bonus ; tolérance de 1,5 s pour le réseau
+AC.esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+AC.fmtT = s => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+AC.ms = ms => (ms / 1000).toFixed(1).replace('.', ',') + ' s';
+AC.q = id => AC.PUB.qs[id];
+AC.num = id => +String(id).slice(1);
+AC.norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+AC.CLOUDPT = 50;   // points par mot attendu trouvé (nuage de mots)
+AC.grp = id => AC.PUB.groups.find(g => g.id === id);
+AC.rankList = pl => Object.keys(pl).map(p => Object.assign({pid:p}, pl[p])).sort((a, b) => (b.pts - a.pts) || (a.tt - b.tt) || a.n.localeCompare(b.n, 'fr'));
+
+/* moteur : inscriptions */
+/* © 2026 SAS BELM DEVELOPPEMENT. Tous droits réservés. */
+/* Moteur de jeu, lot 1 : inscriptions des joueurs côté TDC (génération de séance, noms uniques, plafond). */
+/* Charger après : const AC = {}; et les constantes de regles.js. */
+
+// Nom affiché unique : ajoute « 2 », « 3 »… si le nom est déjà pris par un autre joueur.
+AC.uniqName = function (G, n, pid) {
+  let m = n, k = 2; const used = () => Object.keys(G.pl).some(p => p !== pid && G.pl[p].n.toLowerCase() === m.toLowerCase());
+  while (used()) m = n + ' ' + k++; return m;
+};
+
+// Traite un message « J » (inscription) reçu du relais. Modifie G.pl. Renvoie {ch, imm} :
+//  ch  : l'état a changé (à enregistrer) ; imm : publier tout de suite.
+// Une inscription sans génération, ou d'une génération antérieure à la séance, est ignorée
+// (le relais rejoue l'historique de la salle pendant 24 h).
+AC.inscrire = function (G, o, opts) {
+  const aucun = {ch: false, imm: false};
+  if (!o || o.k !== 'J' || !o.pid) return aucun;
+  if (!o.g || (G.gen && o.g !== G.gen)) return aucun;
+  const max = opts.max || 40, n = String(o.n || '?').trim().slice(0, 16) || '?';
+  const P = G.pl[o.pid];
+  if (!P) {
+    if (Object.keys(G.pl).length >= max) return aucun;
+    G.pl[o.pid] = {n: AC.uniqName(G, n, o.pid), pts: 0, tt: 0, ok: 0, streak: 0, res: {}, j: opts.now};
+    return {ch: true, imm: true};
+  }
+  if (P.n.replace(/ \d+$/, '') !== n) { P.n = AC.uniqName(G, n, o.pid); return {ch: true, imm: true}; }
+  return aucun;
+};
+
+/* moteur : inscriptions-joueur */
+/* © 2026 SAS BELM DEVELOPPEMENT. Tous droits réservés. */
+/* Moteur de jeu, lot 2 : inscription côté joueur (changement de génération, message d'inscription, réinscription). */
+/* Charger après : const AC = {}; et AC.AV (liste des avatars). */
+
+// Au changement de génération de séance (« Nouvelle partie »), le joueur repart à zéro :
+// s'il avait déjà une génération, on crée un nouvel identifiant. Renvoie {me, changed}.
+AC.nouvelleGeneration = function (me, gen, rid) {
+  if (!gen || me.gen === gen) return {me: me, changed: false};
+  let m = me;
+  if (me.gen !== undefined) m = {pid: 'p' + rid(8)};
+  m.gen = gen;
+  return {me: m, changed: true};
+};
+
+// Message d'inscription envoyé à la TDC. Met à jour le joueur (pseudo, avatar).
+AC.messageInscription = function (me, n, re) {
+  me.n = n; me.av = me.av || AC.AV[0];
+  return {k: 'J', n: n, av: me.av, re: re ? 1 : 0, g: me.gen};
+};
+
+// Réinscription automatique : si le joueur a un pseudo, que la TDC ne le connaît pas encore
+// et que la dernière inscription date de plus de 6 s. Renvoie le message ou null.
+AC.messageReinscription = function (me, pub, dejaInscrit, lastJoin, now) {
+  if (!(me.n && pub && !dejaInscrit && now - lastJoin > 6000)) return null;
+  return {k: 'J', n: me.n, av: me.av || '', g: me.gen};
+};
+
+/* moteur : partie */
+/* © 2026 SAS BELM DEVELOPPEMENT. Tous droits réservés. */
+/* Moteur de jeu, lot 3 : création d'une séance et remise à zéro (« Nouvelle partie »). */
+/* Charger après : const AC = {}; et AC.rid (transport/relais.js). */
+
+// Crée l'état d'une séance. Génération = horodatage de création : les inscriptions
+// d'une génération antérieure sont ignorées (voir inscriptions.js).
+AC.creerSeance = function (o) {
+  const fixed = o.fixed === undefined ? !o.test : o.fixed;   // vraie séance : adresse joueur fixe (celle du PowerPoint)
+  const t = o.now, sec = Math.floor(t / 1000);
+  return {
+    gen: t, reports: [], v: sec, kseq: sec, rescue: !!o.test, test: !!o.test,
+    sid: (o.sidBase || '') + (fixed ? '' : o.rid(6)),
+    relay: o.rl || o.relayDefaut, pl: {}, cur: null, played: {}, qdone: {}, auto: 'direct',
+    pend: null, slideSeen: 0, lastSlide: null, ended: false, autoRev: false, t0: t
+  };
+};
+
+// « Nouvelle partie » : remet à zéro joueurs, points et Questions jouées, et change la génération.
+// Les signalements sont conservés. Modifie G et le renvoie.
+AC.remettreAZero = function (G, now) {
+  G.T = null; G.pl = {}; G.cur = null; G.played = {}; G.qdone = {}; G.ended = false; G.pend = null; G.lastSlide = null; G.gen = now;
+  return G;
+};
+
+/* moteur : points */
+/* © 2026 SAS BELM DEVELOPPEMENT. Tous droits réservés. */
+/* Moteur de jeu, lot 4 : calcul des points (barème). */
+/* Charger après : const AC = {}; et les constantes de regles.js (BASE, SPEED, STREAK, STREAKMAX, LATE, GRACE). */
+
+// Question à une réponse. ms : délai de réponse ; dur : durée du chrono (s) ;
+// serie : bonnes réponses consécutives avant celle-ci ; mult : 2 pour la question finale.
+// Réponse tardive (après le chrono + tolérance) : moitié des points de base, sans bonus ; la série continue.
+AC.gainUneReponse = function (ms, dur, serie, mult) {
+  const late = ms > dur * 1000 + AC.GRACE;
+  const base = late ? Math.round(AC.BASE * AC.LATE) : AC.BASE;
+  const speed = late ? 0 : Math.round(AC.SPEED * Math.max(0, 1 - ms / (dur * 1000)));
+  const st = late ? 0 : AC.STREAK * Math.min(serie, AC.STREAKMAX);
+  return {late: late, base: base, speed: speed, st: st, gain: (base + speed + st) * mult};
+};
+
+// Question à plusieurs réponses : un point par réponse exacte (BASE par bonne réponse), tardive = moitié.
+AC.gainPlusieursReponses = function (nOK, ms, dur, mult) {
+  const late = ms > dur * 1000 + AC.GRACE;
+  return {late: late, gain: Math.round(nOK * AC.BASE * (late ? AC.LATE : 1)) * mult};
+};
+
 AC.DEFAULT_RELAY = 'https://ntfy.sh';
 AC.LET = ['A', 'B', 'C', 'D'];
 AC.LCOL = ['#3B82F6', '#F0E442', '#E8710A', '#D946EF'];   // A à D : couleurs de VLAN 10, 20, 30, 40
