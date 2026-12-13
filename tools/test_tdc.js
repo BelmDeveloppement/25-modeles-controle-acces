@@ -121,13 +121,13 @@ function testTab() {
   h += `<p><b>${T.st === 'open' ? '● Test ouvert' : '■ Test clos'}</b> · ✓ ${fin} terminé(s) sur ${np} joueur(s)</p>
    ${T.st === 'open' ? '<button class="btn red sm" onclick="window.testClose()">■ Clore le test</button>' : '<button class="btn alt sm" onclick="window.testReopen()">▶ Rouvrir le test</button>'}
    <button class="btn alt sm" onclick="window.testExport()">⬇ Exporter les résultats (ZIP)</button>
-   <p class="muted">${T.exp ? 'Dernier export : ' + new Date(T.exp).toLocaleTimeString('fr-FR') : '⚠ Aucun export effectué.'} La page PowerPoint « TEST » ouvre le test, « TEST:c » le clôt.</p></div>`;
+   <p class="muted">${T.exp ? 'Dernier export : ' + new Date(T.exp).toLocaleTimeString('fr-FR') : '● Aucun export effectué.'} La page PowerPoint « TEST » ouvre le test, « TEST:c » le clôt.</p></div>`;
   const th = {}, df = [0, 0, 0, 0]; T.ids.forEach(id => { const q = AC.BANKI[id]; th[q[1]] = (th[q[1]] || 0) + 1; df[q[2]]++; });
   h += `<div class="card"><b>Tirage</b> <span class="muted">· difficulté : ${df[1]} faciles · ${df[2]} moyennes · ${df[3]} difficiles · par thème : ${AC.BANK.themes.map((x, i) => x[1] + ' ' + (th[i] || 0)).join(' · ')}</span></div>`;
   h += `<div class="card"><table style="width:100%;border-collapse:collapse"><tr><th align="left">Pseudo</th><th align="left">Nom Prénom</th><th align="left">État</th><th>Répondues</th><th>Bonnes</th><th>Mauvaises</th><th>Note /20</th></tr>`;
   Object.keys(G.pl).map(p => [p, G.pl[p]]).sort((a, b) => a[1].n.localeCompare(b[1].n, 'fr')).forEach(([p, P]) => {
     const R = T.res[p], st = !R ? '○ pas commencé' : R.fin ? '✓ terminé' : '● en cours', gr = R && (R.fin || T.st === 'closed') ? tGrade(R) : null;
-    h += `<tr style="border-top:1px solid #1F3556"><td>${AC.avHtml(P.av)} ${AC.esc(P.n)}</td><td>${R && R.idn ? AC.esc(R.idn.join(' ')) : '—'}</td><td><b>${st}</b></td><td align="center">${R ? R.n + ' / ' + T.ids.length : '—'}</td><td align="center">${gr ? gr.g : '—'}</td><td align="center">${gr ? gr.b : '—'}</td><td align="center">${gr ? '<b>' + tF(gr.note) + '</b> ' + (gr.note >= 10 - 1e-9 ? '✓' : '✗') + (R.fin ? '' : ' ⚠ non validé') : '—'}</td></tr>`;
+    h += `<tr style="border-top:1px solid #1F3556"><td>${AC.avHtml(P.av)} ${AC.esc(P.n)}</td><td>${R && R.idn ? AC.esc(R.idn.join(' ')) : '—'}</td><td><b>${st}</b></td><td align="center">${R ? R.n + ' / ' + T.ids.length : '—'}</td><td align="center">${gr ? gr.g : '—'}</td><td align="center">${gr ? gr.b : '—'}</td><td align="center">${gr ? '<b>' + tF(gr.note) + '</b> ' + (gr.note >= 10 - 1e-9 ? '✓' : '✗') + (R.fin ? '' : ' ● non validé') : '—'}</td></tr>`;
   });
   return h + '</table></div>';
 }
