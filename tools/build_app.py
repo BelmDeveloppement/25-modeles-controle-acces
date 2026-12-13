@@ -52,12 +52,20 @@ def common(s, title, page):
     s = s.replace('(jeu 22)', '(jeu 25)')
     return s
 
+
+# Pilote du moteur commun (lot 5) : modules partagés injectés après « const AC = {}; ».
+# Les copies de la page restent en place ; l'injection doit rester sans effet de bord (vérifié par les tests).
+MOTEUR = ['transport-relais', 'regles', 'inscriptions', 'inscriptions-joueur', 'partie', 'points']
+def moteur(s):
+    bloc = '\n'.join('/* moteur : %s */\n' % m + rd('tools/moteur/%s.js' % m) for m in MOTEUR)
+    return sub(s, 'const AC = {};', 'const AC = {};\n' + bloc, what='moteur')
+
 exec(open(os.path.join(R, 'tools', 'patch_joueur.py'), encoding='utf8').read())
 exec(open(os.path.join(R, 'tools', 'patch_enseignant.py'), encoding='utf8').read())
 exec(open(os.path.join(R, 'tools', 'patch_classement.py'), encoding='utf8').read())
 
-wr('joueur.html', patch_joueur(common(rd('engine/joueur.html'), 'JOUEUR · Jeu 25 · Modèles de contrôle d’accès', 'joueur')))
-wr('enseignant.html', patch_enseignant(common(rd('engine/enseignant.html'), 'TDC · Jeu 25 · tour de contrôle', 'enseignant')).replace('diapo ', 'page '))
+wr('joueur.html', patch_joueur(moteur(common(rd('engine/joueur.html'), 'JOUEUR · Jeu 25 · Modèles de contrôle d’accès', 'joueur'))))
+wr('enseignant.html', patch_enseignant(moteur(common(rd('engine/enseignant.html'), 'TDC · Jeu 25 · tour de contrôle', 'enseignant'))).replace('diapo ', 'page '))
 wr('classement.html', patch_classement(common(rd('engine/classement.html'), 'PROJECTION · Jeu 25 · classement', 'classement')))
 idx = rd('engine/index.html')
 import re as _re
