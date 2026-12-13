@@ -39,7 +39,7 @@ for o in D:
     if o['type'] == 'single': dt[0] = o.get('retenir') or ''
     qs[qid] = q
     sec[qid] = [rep, exp, None, dt, det]
-pub = {'groups': groups, 'total': TOTAL, 'sid': 'mca25', 'qs': qs}
+pub = {'groups': groups, 'total': TOTAL, 'sid': 'mca2025', 'qs': qs}
 json.dump(pub, open(os.path.join(R, 'data', 'pub.json'), 'w', encoding='utf8'), ensure_ascii=False)
 # chiffrement (PBKDF2-SHA256 200 000 itérations + AES-GCM), même format que le moteur du jeu 22
 sf = os.environ.get('JEU25_SECRET_FILE', '/home/claude/jeu25_secret.txt')
