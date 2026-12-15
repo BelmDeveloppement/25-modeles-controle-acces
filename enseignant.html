@@ -47,163 +47,10 @@ pre.ctx{margin:.5em 0;padding:10px 12px;background:#050A14;border:1px solid var(
 .sheet h3{color:var(--cy);margin:1em 0 .3em;font-size:1em}.sheet ul{padding-left:1.2em;margin:.3em 0}.sheet li{margin:.25em 0}
 body{max-width:1100px;margin:0 auto;padding:10px}</style></head><body><div id="lock" class="card wrap" style="max-width:420px;margin:60px auto"><h2>Tour de contrôle</h2><p>Ouvrez cette page avec votre <b>lien secret</b> (il contient la clé). À défaut, collez la clé ici :</p><input id="code" type="password" style="width:100%;padding:10px;background:#050A14;color:#E8F1FF;border:1px solid #1F3556;border-radius:8px" onkeydown="if(event.key==='Enter')doUnlock()"><p id="uerr" class="ko"></p><button class="btn go" onclick="doUnlock()">Entrer</button><p class="muted">La clé déchiffre les corrigés ; elle n’est jamais envoyée aux joueurs ni au serveur (elle reste après le #).</p></div><div id="app" style="display:none"></div><script>/* © 2026 SAS BELM DEVELOPPEMENT. Tous droits réservés.  Jeu 25 : application d'interaction (moteur LAN Live), cours « Modèles de contrôle d'accès ». */
 'use strict';
-const AC = {};
-/* moteur : transport-relais */
-/* © 2026 SAS BELM DEVELOPPEMENT. Tous droits réservés. */
-/* Transport des jeux en direct : relais Cloudflare en WebSocket (principal), ntfy (secours).                */
-/* Extrait à l'identique de lan-live (jeu 22, moteur de référence). Charger après : const AC = {};         */
-AC.sleep = ms => new Promise(r => setTimeout(r, ms));
-AC.rid = n => { const a = 'abcdefghjkmnpqrstuvwxyz23456789'; let s = ''; const b = new Uint8Array(n); crypto.getRandomValues(b); b.forEach(x => s += a[x % a.length]); return s; };
-AC.hash = () => { const o = {}; location.hash.replace(/^#/, '').split('&').forEach(p => { const i = p.indexOf('='); if (i > 0) o[p.slice(0, i)] = decodeURIComponent(p.slice(i + 1)); }); return o; };
-AC.CH = 1500; AC.CHW = 50000;
-AC.DEFAULT_WS = 'wss://cpro-relay.belmdeveloppement.workers.dev/ps';   // relais Cloudflare (WebSocket, port 443) ; ntfy reste le repli
-AC.Relay = function (base, sid, ws) {
-  this.base = (base || AC.DEFAULT_RELAY).replace(/\/+$/, '');
-  this.tH = 'ac' + sid + 'h'; this.tP = 'ac' + sid + 'p'; this.tS = 'ac' + sid + 's';
-  this.room = sid;
-  const h = AC.hash(); this.wsBase = h.ws === '0' ? '' : (h.ws || (ws === undefined ? AC.DEFAULT_WS : ws));
-  this._subs = {}; this._acks = {}; this._seen = new Set(); this._ws = null; this._wsUp = false; this._fails = 0; this._dead = false;
-};
-AC.Relay.prototype.useWs = function (topic) { return !!this.wsBase && (topic === this.tH || topic === this.tP || topic === this.tS); };
-AC.Relay.prototype.wsUp = function () { return this._wsUp; };
-AC.Relay.prototype._statusAll = function () { Object.keys(this._subs).forEach(t => this._subs[t].upd && this._subs[t].upd()); };
-AC.Relay.prototype._wsOpen = function () {
-  if (!this.wsBase || this._ws || this._dead) return;
-  let w; try { w = new WebSocket(this.wsBase + (this.wsBase.indexOf('?') > 0 ? '&' : '?') + 'room=' + encodeURIComponent(this.room)); }
-  catch (e) { this._wsRetry(); return; }
-  this._ws = w; let ping = null, closed = false;
-  w.onopen = () => {
-    this._wsUp = true; this._fails = 0;
-    Object.keys(this._subs).forEach(t => { if (this._subs[t].ws) w.send(JSON.stringify({a: 'sub', t, since: this._subs[t].last})); });
-    ping = setInterval(() => { try { w.send('ping'); } catch (e) {} }, 25000);
-    this._statusAll();
-  };
-  w.onmessage = e => {
-    if (e.data === 'pong') return;
-    let m; try { m = JSON.parse(e.data); } catch (x) { return; }
-    if (m.a === 'ack') { const k = this._acks[m.u]; if (k) { clearTimeout(k.t); delete this._acks[m.u]; if (m.n === 0 && k.fb) k.fb(); } return; }
-    if (m.a !== 'msg') return;
-    const s = this._subs[m.t]; if (!s) return;
-    s.last = m.id;
-    let o; try { o = JSON.parse(m.m); } catch (x) { return; }
-    s.cb(o, m.t === this.tS && m.ts ? {time: m.ts / 1000, ws: true} : undefined);   // sujet diapos : horodatage serveur (pour ignorer les diapos d'avant l'ouverture)
-  };
-  const end = () => {
-    if (closed) return; closed = true; clearInterval(ping);
-    this._ws = null; this._wsUp = false; this._fails++; this._statusAll(); this._wsRetry();
-  };
-  w.onclose = end; w.onerror = end;
-};
-AC.Relay.prototype._wsRetry = function () { if (this._dead) return; setTimeout(() => this._wsOpen(), Math.min(15000, 1000 * Math.pow(2, Math.min(this._fails, 4)))); };
-AC.Relay.prototype._wsSend = function (o) { try { this._ws.send(JSON.stringify(o)); return true; } catch (e) { return false; } };
-AC.Relay.prototype._ntfy = async function (topic, body) {
-  for (let i = 0; i < 5; i++) {
-    try { const r = await fetch(this.base + '/' + topic, {method: 'POST', body}); if (r.ok) return true; if (r.status === 429) await AC.sleep(4000); }
-    catch (e) { /* réseau */ }
-    await AC.sleep(500 * (i + 1));
-  }
-  return false;
-};
-/* post : par WebSocket si disponible (avec repli sur ntfy si personne n'écoute ou pas d'accusé), sinon par ntfy */
-AC.Relay.prototype.post = async function (topic, obj) {
-  obj = Object.assign({_u: AC.rid(10)}, obj);
-  const body = JSON.stringify(obj);
-  if (this.useWs(topic) && this._wsUp) {
-    const fb = () => this._ntfy(topic, body);
-    const t = setTimeout(() => { delete this._acks[obj._u]; fb(); }, 2500);
-    this._acks[obj._u] = {t, fb};
-    if (this._wsSend({a: 'pub', t: topic, m: body, u: obj._u})) return true;
-    clearTimeout(t); delete this._acks[obj._u];
-  }
-  return this._ntfy(topic, body);
-};
-AC.Relay.prototype.sub = function (topic, since, onmsg, onstatus) {
-  let last = since, es = null, dead = false, esOk = false;
-  const seen = this._seen;
-  const deliver = (o, m) => {
-    if (o && o._u) { if (seen.has(o._u)) return; seen.add(o._u); if (seen.size > 20000) seen.clear(); }
-    onmsg(o, m);
-  };
-  const upd = () => onstatus && onstatus(esOk || this._wsUp ? 'ok' : 'retry');
-  const open = () => {
-    if (dead) return;
-    es = new EventSource(this.base + '/' + topic + '/sse?since=' + encodeURIComponent(last));
-    es.onopen = () => { esOk = true; upd(); };
-    es.onerror = () => { esOk = false; upd(); try { es.close(); } catch (e) {} setTimeout(open, this._wsUp ? 15000 : 2500); };
-    es.onmessage = e => {
-      let m; try { m = JSON.parse(e.data); } catch (x) { return; }
-      if (m.event && m.event !== 'message') return;
-      if (m.id) last = m.id;
-      let o; try { o = JSON.parse(m.message); } catch (x) { return; }
-      deliver(o, m);
-    };
-  };
-  open();
-  if (this.useWs(topic)) {
-    this._subs[topic] = {last: 0, cb: (o, mm) => deliver(o, mm), ws: true, upd};
-    if (this._wsUp) this._wsSend({a: 'sub', t: topic, since: 0}); else this._wsOpen();
-  }
-  return () => { dead = true; try { es.close(); } catch (e) {} delete this._subs[topic]; };
-};
-AC.Relay.prototype.pubState = function (st) {
-  const s = JSON.stringify(st), n = Math.ceil(s.length / AC.CH);
-  const ntfyGo = () => {               // copie sur ntfy (repli) : seulement si le relais ne suffit pas, pour ménager le quota de ntfy.sh
-    this._pending = {v: st.v, s, n};
-    if (this._busy) return;
-    this._busy = true;
-    (async () => {
-      while (this._pending) {
-        const p = this._pending; this._pending = null;
-        let ok = true;
-        for (let i = 0; i < p.n && ok; i++) ok = await this._ntfy(this.tH, JSON.stringify({_u: AC.rid(10), v: p.v, i, n: p.n, d: p.s.slice(i * AC.CH, (i + 1) * AC.CH)}));
-        this.lastOk = ok;
-      }
-      this._busy = false;
-    })();
-  };
-  if (this.wsBase && this._wsUp) {     // WebSocket : état complet en un ou quelques gros messages, immédiat
-    const k = Math.ceil(s.length / AC.CHW);
-    let sent = true;
-    for (let i = 0; i < k; i++) {
-      const u = AC.rid(10);
-      if (i === 0) {                   // accusé du relais : si aucun abonné (n=0) ou pas de réponse en 2,5 s, on recopie sur ntfy
-        const t = setTimeout(() => { delete this._acks[u]; ntfyGo(); }, 2500);
-        this._acks[u] = {t, fb: ntfyGo};
-      }
-      if (!this._wsSend({a: 'pub', t: this.tH, m: JSON.stringify({_u: AC.rid(10), v: st.v, i, n: k, d: s.slice(i * AC.CHW, (i + 1) * AC.CHW)}), u: i === 0 ? u : undefined})) sent = false;
-    }
-    if (sent && AC.hash().ntfy !== '1') return;     // ajouter « &ntfy=1 » au lien de la tour pour toujours doubler sur ntfy
-  }
-  ntfyGo();
-};
-AC.Assembler = function (cb) {
-  const parts = {}; let cur = -1;
-  return o => {
-    if (o == null || o.v == null || o.v < cur) return;
-    const key = o.v + '/' + o.n, p = parts[key] || (parts[key] = {n: o.n, a: []});
-    p.a[o.i] = o.d;
-    let ok = true; for (let i = 0; i < p.n; i++) if (p.a[i] == null) ok = false;
-    if (ok && o.v > cur) {
-      cur = o.v;
-      try { cb(JSON.parse(p.a.join(''))); } catch (e) { console.error(e); }
-      Object.keys(parts).forEach(k => { if (parseInt(k, 10) < cur) delete parts[k]; });
-    }
-  };
-};
-
+var AC = window.AC || {};
+</script><script src="vendor/moteur-jeuxlive/transport/relais.js"></script><script src="vendor/moteur-jeuxlive/moteur/test-final.js"></script><script src="vendor/moteur-jeuxlive/moteur/bilan-test.js"></script><script src="vendor/moteur-jeuxlive/moteur/chiffrement.js"></script><script src="vendor/moteur-jeuxlive/moteur/export.js"></script><script>
 /* ---------------- Habillage : salle réseau / supervision ---------------- */
 AC.DEFAULT_RELAY = 'https://ntfy.sh';
-
-/* Resynchronisation (règle 10) : relit depuis le début le sujet des diapos.
-   Sur WebSocket : réabonnement depuis 0 ; sinon : réouverture de la liaison. Déclenchée par « Resynchroniser ». */
-AC.Relay.prototype.resync = function () {
-  this._seen.clear();
-  const s = this._subs[this.tS];
-  if (s) s.last = 0;
-  if (this._wsUp && this._ws) return this._wsSend({a: 'sub', t: this.tS, since: 0}) ? 'reabonner' : 'rouvrir';
-  this._fails = 0; this._wsOpen();
-  return 'rouvrir';
-};
 
 /* moteur : regles */
 /* © 2026 SAS BELM DEVELOPPEMENT. Tous droits réservés. */
@@ -347,7 +194,6 @@ AC.gainPlusieursReponses = function (nOK, ms, dur, mult) {
   return {late: late, gain: Math.round(nOK * AC.BASE * (late ? AC.LATE : 1)) * mult};
 };
 
-AC.DEFAULT_RELAY = 'https://ntfy.sh';
    // numéro de la question = numéro dans le PowerPoint
 
 /* ---------------- Relais (ntfy) : états diffusés en morceaux ---------------- */
@@ -2741,7 +2587,7 @@ async function unlock(code) {
 }
 window.doUnlock = async () => {
   const code = $('code').value.trim();
-  try { SEC = await unlock(code); SEC.T = await unlockBlob(AC.TENC, code); } catch (e) { $('uerr').textContent = 'Lien incomplet ou clé incorrecte : utilisez votre lien secret complet (avec le #c=… final).'; return; }
+  try { SEC = await unlock(code); SEC.T = { k: await AC.CHIFFREMENT.dechiffrer(code, AC.TENC) }; } catch (e) { $('uerr').textContent = 'Lien incomplet ou clé incorrecte : utilisez votre lien secret complet (avec le #c=… final).'; return; }
   const rd = k => { try { const x = JSON.parse(localStorage.getItem(k) || 'null'); return x && x.sid ? x : null; } catch (e) { return null; } };
   ui.resume = rd(LSK); ui.resumeT = rd(LSKT);
   boot();
@@ -2822,7 +2668,7 @@ function onMsg(o) {
     c.ans[o.pid] = {a, ms:now() - c.t0}; ch = true;
     if (allDone(c)) imm = true;
   }
-  else if (o.k === 'T' || o.k === 'TP') { testMsg(o); return; }
+  else if (o.k === 'E' || o.k === 'V') { testMsg(o); return; }
   else if (o.k === 'R') {   // signalement (non anonyme, à approuver par l'enseignant)
     const P = G.pl[o.pid]; G.reports = G.reports || [];
     if (o.id && !G.reports.some(r => r.id === o.id)) G.reports.push({id:String(o.id).slice(0, 20), pid:o.pid, n:String(o.n || (P && P.n) || '?').slice(0, 16), qid:String(o.qid || '').slice(0, 8), page:+o.page || 0, type:String(o.type || '').slice(0, 60), txt:String(o.txt || '').slice(0, 500), ts:+o.ts || now(), from:'joueur', st:'à approuver'});
@@ -3297,236 +3143,107 @@ function corrTab() {
   });
   return h;
 }
-/* © 2026 SAS BELM DEVELOPPEMENT. Tous droits réservés. */
-/* Moteur JeuxLive : exports de séance (règle 34). Logique pure : zip et xlsx écrits à la main, sans dépendance. */
-/* Le numéro et le titre du jeu viennent de la configuration du jeu (CONFIG_JEU), jamais écrits en dur ici. */
-(function (root) {
-  'use strict';
-  const COPIE = '© 2026 SAS BELM DEVELOPPEMENT. Tous droits réservés.';
-  const enc = new TextEncoder();
-
-  // ---- zip (sans compression) ----
-  const CRCT = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
-  function crc32(b) { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = CRCT[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
-  function concat(parts) { let n = 0; parts.forEach(p => n += p.length); const o = new Uint8Array(n); let k = 0; parts.forEach(p => { o.set(p, k); k += p.length; }); return o; }
-  function zipStore(files) {
-    const parts = [], central = []; let off = 0;
-    for (const f of files) {
-      const nb = enc.encode(f.name), crc = crc32(f.data), sz = f.data.length;
-      const lh = new DataView(new ArrayBuffer(30));
-      lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true); lh.setUint16(8, 0, true); lh.setUint16(10, 0, true); lh.setUint16(12, 0x21, true);
-      lh.setUint32(14, crc, true); lh.setUint32(18, sz, true); lh.setUint32(22, sz, true); lh.setUint16(26, nb.length, true); lh.setUint16(28, 0, true);
-      parts.push(new Uint8Array(lh.buffer), nb, f.data);
-      const ch = new DataView(new ArrayBuffer(46));
-      ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true); ch.setUint16(10, 0, true); ch.setUint16(12, 0, true); ch.setUint16(14, 0x21, true);
-      ch.setUint32(16, crc, true); ch.setUint32(20, sz, true); ch.setUint32(24, sz, true); ch.setUint16(28, nb.length, true); ch.setUint32(42, off, true);
-      central.push(new Uint8Array(ch.buffer), nb);
-      off += 30 + nb.length + sz;
-    }
-    let csize = 0; central.forEach(p => csize += p.length);
-    const end = new DataView(new ArrayBuffer(22));
-    end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true); end.setUint32(12, csize, true); end.setUint32(16, off, true);
-    return concat([...parts, ...central, new Uint8Array(end.buffer)]);
-  }
-
-  // ---- xlsx minimal, mis en forme : en-têtes figés et en gras, filtres, une décimale sur les notes ----
-  function colName(i) { let s = ''; i++; while (i > 0) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; }
-  function xmlEsc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
-  function sheetXml(sh, idx) {
-    const rows = sh.rows, nc = Math.max(...rows.map(r => r.length), 1);
-    let x = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"' + (idx === 0 ? ' tabSelected="1"' : '') + '><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>';
-    x += '<cols>' + sh.widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('') + '</cols><sheetData>';
-    rows.forEach((r, ri) => {
-      x += `<row r="${ri + 1}">`;
-      r.forEach((v, ci) => {
-        const ref = colName(ci) + (ri + 1), decLigne = sh.decRows ? sh.decRows.includes(ri) : true, st = ri === 0 ? 1 : ((sh.dec || []).includes(ci) && decLigne && typeof v === 'number' ? 2 : 0);
-        if (v === null || v === undefined || v === '') x += `<c r="${ref}" s="${st}"/>`;
-        else if (typeof v === 'number') x += `<c r="${ref}" s="${st}"><v>${v}</v></c>`;
-        else x += `<c r="${ref}" s="${st}" t="inlineStr"><is><t xml:space="preserve">${xmlEsc(v)}</t></is></c>`;
-      });
-      x += '</row>';
-    });
-    x += '</sheetData>';
-    if (sh.filter) x += `<autoFilter ref="A1:${colName(nc - 1)}${sh.last}"/>`;
-    return x + '</worksheet>';
-  }
-  function xlsxBuild(sheets) {
-    const H0 = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
-    const files = [];
-    files.push({ name: '[Content_Types].xml', data: enc.encode(H0 + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' + sheets.map((s, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('') + '</Types>') });
-    files.push({ name: '_rels/.rels', data: enc.encode(H0 + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>') });
-    files.push({ name: 'xl/workbook.xml', data: enc.encode(H0 + '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>' + sheets.map((s, i) => `<sheet name="${xmlEsc(s.name)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('') + '</sheets><definedNames>' + sheets.map((s, i) => s.filter ? `<definedName name="_xlnm._FilterDatabase" localSheetId="${i}" hidden="1">'${xmlEsc(s.name)}'!$A$1:$${colName(Math.max(...s.rows.map(r => r.length)) - 1)}$${s.last}</definedName>` : '').join('') + '</definedNames></workbook>') });
-    files.push({ name: 'xl/_rels/workbook.xml.rels', data: enc.encode(H0 + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' + sheets.map((s, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('') + `<Relationship Id="rId${sheets.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`) });
-    files.push({ name: 'xl/styles.xml', data: enc.encode(H0 + '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="0.0"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>') });
-    sheets.forEach((s, i) => files.push({ name: `xl/worksheets/sheet${i + 1}.xml`, data: enc.encode(sheetXml(s, i)) }));
-    return zipStore(files);
-  }
-
-  // ---- export d'une séance du test final (règle 34) ----
-  // cfg : { numero, titre, date (AAAA-MM-JJ), seuil }   d : { qs, joueurs, score(joueur) -> {note, b, m, s} }
-  // Renvoie { nomZip, fichiers } : nomZip = « numéro-date.zip » ; chaque fichier porte le numéro du jeu en préfixe.
-  function exporterTestFinal(cfg, d) {
-    if (!cfg || !String(cfg.numero || '').trim()) throw new Error('Numéro de jeu manquant (AC.CONFIG.numero)');
-    const num = String(cfg.numero).trim(), seuil = cfg.seuil == null ? 10 : cfg.seuil, date = cfg.date;
-    const pre = num + '_';
-    const fin = d.joueurs.filter(p => p.fin).map(p => ({ p, r: d.score(p) }));
-    const enCours = d.joueurs.filter(p => !p.fin);
-    const ok = fin.filter(x => x.r.note >= seuil).length;
-    const notes = fin.map(x => x.r.note).sort((a, b) => a - b);
-    const moy = notes.length ? notes.reduce((a, b) => a + b, 0) / notes.length : 0;
-    const med = notes.length ? (notes.length % 2 ? notes[(notes.length - 1) / 2] : (notes[notes.length / 2 - 1] + notes[notes.length / 2]) / 2) : 0;
-    const synth = [['Indicateur', 'Valeur'],
-      ['Jeu', num + ' · ' + cfg.titre],
-      ['Test final', 'Tirage de ' + d.qs.length + ' questions'],
-      ['Étudiants inscrits', d.joueurs.length],
-      ['Tests validés', fin.length],
-      ['Moyenne /20', Math.round(moy * 10) / 10],
-      ['Médiane /20', Math.round(med * 10) / 10],
-      ['Réussite (≥ ' + seuil + '/20)', fin.length ? '✓ ' + ok + ' réussi(s) / ✗ ' + (fin.length - ok) + ' non réussi(s) sur ' + fin.length : '—'],
-      ['Seuil de réussite', seuil + '/20'],
-      ['Date d’export', date],
-      [COPIE]];
-    const triees = fin.slice().sort((a, b) => b.r.note - a.r.note);
-    const classement = [['Rang', 'Équipe', 'Nom', 'Prénom', 'Note /20', 'Résultat', 'Bonnes', 'Mauvaises', 'Sans réponse']];
-    triees.forEach((x, k) => classement.push([k + 1, x.p.equipe || '', x.p.eleve, x.p.prenom, Math.round(x.r.note * 10) / 10, x.r.note >= seuil ? '✓ Réussi' : '✗ Non réussi', x.r.b, x.r.m, x.r.s]));
-    enCours.forEach(p => classement.push(['—', p.equipe || '', p.eleve, p.prenom, '', '● en cours']));
-    classement.push([]); classement.push([COPIE]);
-    const fichiers = [
-      { name: pre + '01_synthese.xlsx', data: xlsxBuild([{ name: 'Synthèse', rows: synth, widths: [30, 60], dec: [1], decRows: [5, 6], filter: false }]) },
-      { name: pre + '02_classement.xlsx', data: xlsxBuild([{ name: 'Classement', rows: classement, widths: [8, 18, 20, 18, 11, 16, 10, 11, 13], dec: [4], filter: true, last: 1 + fin.length + enCours.length }]) }];
-    fin.concat(enCours.map(p => ({ p, r: null, draft: true }))).forEach((x, k) => {
-      const p = x.p, rows = [['N°', 'Identifiant', 'Thème', 'Page', 'Question', 'Réponse donnée', 'Bonne réponse', 'Résultat']];
-      d.qs.forEach((q, qi) => {
-        const a = p.rep[qi]; let donnee, res;
-        if (a == null) { donnee = '— aucune réponse'; res = '– Sans réponse'; }
-        else if (a === 4) { donnee = 'Je ne sais pas'; res = '– Je ne sais pas (0 point)'; }
-        else { donnee = (a + 1) + '. ' + q.o[p.perm[qi][a]]; res = p.perm[qi][a] === q.ok ? '✓ Bonne' : '✗ Mauvaise'; }
-        rows.push([qi + 1, q.id, q.theme, q.page, q.q, donnee, q.o[q.ok], res]);
-      });
-      rows.push([]);
-      rows.push(['Note /20', '', '', '', '', '', '', x.draft ? '● en cours' : Math.round(x.r.note * 10) / 10]);
-      rows.push([COPIE]);
-      const nom = (p.eleve + '_' + p.prenom).replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '') || ('eleve' + (k + 1));
-      fichiers.push({ name: pre + '03_detail_' + String(k + 1).padStart(2, '0') + '_' + nom + '.xlsx', data: xlsxBuild([{ name: 'Détail', rows, widths: [6, 10, 22, 8, 60, 40, 40, 24], dec: [7], decRows: [rows.length - 2], filter: true, last: 1 + d.qs.length }]) });
-    });
-    return { nomZip: num + '-' + date + '.zip', fichiers };
-  }
-
-  const api = { COPIE, crc32, zipStore, colName, xlsxBuild, exporterTestFinal };
-  if (typeof module !== 'undefined' && module.exports) module.exports = api;
-  root.JeuxLiveExport = api;
-})(typeof window !== 'undefined' ? window : globalThis);
-
 /* ---------- jeu 25 : test final noté (règle 33), côté TDC ---------- */
 /* © 2026 SAS BELM DEVELOPPEMENT. Tous droits réservés. */
 const tb64e = u => btoa(String.fromCharCode.apply(null, new Uint8Array(u)));
 const tb64d = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 AC.BANKI = {}; AC.BANK.q.forEach(q => { AC.BANKI[q[0]] = q; });
-const T_N = 50, T_FORM = {name:'ECDH', namedCurve:'P-256'};
-async function unlockBlob(E, code) {
-  const km = await crypto.subtle.importKey('raw', new TextEncoder().encode(code), 'PBKDF2', false, ['deriveKey']);
-  const key = await crypto.subtle.deriveKey({name:'PBKDF2', salt:tb64d(E.salt), iterations:E.it, hash:'SHA-256'}, km, {name:'AES-GCM', length:256}, false, ['decrypt']);
-  return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM', iv:tb64d(E.iv)}, key, tb64d(E.ct))));
-}
+const T_N = 50;   // questions du test final (règle 33) : tirage du moteur commun, dans la banque du jeu 25
 const trnd = () => { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] / 4294967296; };
 function tshuf(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(trnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
-function drawTest(n) {   // répartition par thème (± 1) et par difficulté (≈ 20 / 55 / 25 %), aléatoire à chaque séance
-  const th = AC.BANK.themes.length, base = Math.floor(n / th), extra = n - base * th, order = tshuf(AC.BANK.themes.map((_, i) => i)), slots = [];
-  order.forEach((ti, k) => { for (let j = 0; j < base + (k < extra ? 1 : 0); j++) slots.push(ti); });
-  const d1 = Math.round(n * 0.2), d3 = Math.round(n * 0.25), diffs = tshuf([].concat(Array(d1).fill(1), Array(n - d1 - d3).fill(2), Array(d3).fill(3)));
-  const used = {}, ids = [];
-  slots.forEach((ti, k) => {
-    const want = diffs[k];
-    for (const d of [want, 2, want === 2 ? 3 : 2, 1, 3]) {
-      const pool = AC.BANK.q.filter(q => q[1] === ti && q[2] === d && !used[q[0]]);
-      if (pool.length) { const q = pool[Math.floor(trnd() * pool.length)]; used[q[0]] = 1; ids.push(q[0]); return; }
-    }
-  });
-  return tshuf(ids);
-}
-window.testLaunch = async () => {
+// Banque du test au format du moteur : numéro = partie numérique de l'identifiant (B022 -> 22)
+function testBanque() { return AC.BANK.q.map(q => ({ num: +q[0].slice(1), theme: AC.BANK.themes[q[1]][0], niveau: q[2], enonce: q[3], propositions: q[4] })); }
+function testTirage() { return AC.TEST.tirer(testBanque(), G.sid); }
+function testChoix(pid) { return AC.TEST.choixEtudiant(testTirage(), G.sid + '|' + pid); }
+function testCle() { if (!SEC || !SEC.T || !SEC.T.k) return null; const c = {}; Object.keys(SEC.T.k).forEach(id => { c[String(+id.slice(1))] = SEC.T.k[id]; }); return c; }
+window.testLaunch = () => {
   if (G.T) return;
-  const kp = await crypto.subtle.generateKey(T_FORM, true, ['deriveKey']);
-  const seed = AC.rid(10), ids = drawTest(T_N);
-  G.T = {st:'open', ids, seed, pk:tb64e(await crypto.subtle.exportKey('raw', kp.publicKey)), sk:await crypto.subtle.exportKey('jwk', kp.privateKey), t0:now(), res:{}, last:now(), exp:0};
-  ui.note = 'Test final ouvert : ' + ids.length + ' questions tirées.'; tab = 'test'; commit(true);
+  G.T = {st:'open', t0:now(), last:now(), res:{}, exp:0};
+  ui.note = 'Test final ouvert : ' + T_N + ' questions tirées.'; tab = 'test'; commit(true);
 };
 window.testClose = () => { if (!G.T || G.T.st === 'closed') return; G.T.st = 'closed'; G.T.last = now(); ui.note = 'Test final clos.'; commit(true); };
 window.testReopen = () => { if (!G.T || G.T.st === 'open') return; G.T.st = 'open'; commit(true); };
 function testPub() {
   const T = G.T; if (!T) return null;
   const R = T.res, in_ = p => !!G.pl[p];
-  return {st:T.st, n:T.ids.length, seed:T.seed, ids:T.ids, pk:T.pk, act:Object.keys(R).filter(in_), done:Object.keys(R).filter(p => R[p].fin && in_(p)), np:nPl()};
+  return {st:T.st, n:T_N, seed:G.sid, act:Object.keys(R).filter(in_), done:Object.keys(R).filter(p => R[p].fin && in_(p)), np:nPl()};
 }
-async function tDec(o) {
-  const sk = await crypto.subtle.importKey('jwk', G.T.sk, T_FORM, false, ['deriveKey']);
-  const epk = await crypto.subtle.importKey('raw', tb64d(o.e), T_FORM, false, []);
-  const k = await crypto.subtle.deriveKey({name:'ECDH', public:epk}, sk, {name:'AES-GCM', length:256}, false, ['decrypt']);
-  return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM', iv:tb64d(o.iv)}, k, tb64d(o.c))));
-}
-async function testMsg(o) {   // 'TP' : progression ; 'T' : validation définitive (messages chiffrés pour ce TDC)
-  const T = G.T; if (!T || T.st !== 'open' || !G.pl[o.pid] || !o.e || !o.iv || !o.c) return;
-  let d; try { d = await tDec(o); } catch (e) { return; }
-  const R = T.res[o.pid] = T.res[o.pid] || {r:{}, fin:0, ts:0};
-  if (R.fin || (d.ts && d.ts < R.ts)) return;
-  const r = {}; T.ids.forEach(id => { const v = d.r && d.r[id]; if (Number.isInteger(v) && v >= -1 && v <= 3) r[id] = v; });
-  R.r = r; R.n = Object.keys(r).length; R.ts = d.ts || now(); R.t = now();
-  R.idn = Array.isArray(d.idn) ? d.idn.map(x => String(x).slice(0, 40)) : R.idn || ['', ''];
-  if (o.k === 'T' || d.fin) R.fin = now();
+// 'E' : réponses en cours ; 'V' : validation définitive. Réponses en clair, comme le jeu 26 (moteur).
+function testMsg(o) {
+  const T = G.T; if (!T || T.st !== 'open' || !G.pl[o.pid]) return;
+  const R0 = T.res[o.pid]; if (R0 && R0.fin) return;
+  const etat = {joueurs:new Map([[o.pid, {pid:o.pid}]]), valides:new Map(), enCours:new Map(), enAttente:new Map()};
+  if (!AC.BILAN.appliquer(etat, o, o.pid)) return;
+  const rep = etat.valides.get(o.pid) || etat.enCours.get(o.pid); if (!rep) return;
+  const R = T.res[o.pid] = R0 || {r:{}, fin:0};
+  R.r = rep; R.n = Object.keys(rep).length; R.t = now();
+  R.idn = Array.isArray(o.idn) ? o.idn.map(x => String(x == null ? '' : x).trim().slice(0, 40)) : (R.idn || ['', '']);
+  if (etat.valides.has(o.pid)) R.fin = now();
   T.last = now(); commit(true);
 }
-function tGrade(R) {
-  const K = SEC.T.k; let g = 0, b = 0, s = 0;
-  G.T.ids.forEach(id => { const v = R.r[id]; if (v === undefined || v < 0) s++; else if (v === K[id][0]) g++; else b++; });
-  return {g, b, s, note:Math.max(0, 0.4 * (g - b / 3))};
+// Correction d'un étudiant par le moteur ; null si la clé n'est pas chargée.
+function testCorrige(p) {
+  const R = G.T && G.T.res[p], cle = testCle(); if (!R || !cle) return null;
+  const res = AC.BILAN.corrigerEtudiant({ rep: R.r, statut: R.fin ? 'terminé' : 'en cours', tirage: testChoix(p), cle, banque: testBanque() });
+  return res.erreurs.length ? { erreurs: res.erreurs } : res.r;
 }
 const tF = x => (Math.round(x * 10) / 10).toFixed(1).replace('.', ',');
-// Export du test final (règle 34) : le générateur vient du moteur commun (vendor/moteur-jeuxlive, moteur/export.js).
-const CONFIG_JEU = {numero:'25', titre:'Modèles de contrôle d’accès', seuil:10};
-function testExportFiles(date) {
-  const T = G.T, K = SEC.T.k, ident = [0, 1, 2, 3];
-  const qs = T.ids.map(id => { const q = AC.BANKI[id]; return {id: id, theme: AC.BANK.themes[q[1]][1], page: '', q: q[3], o: q[4], ok: K[id][0]}; });
-  const joueurs = Object.keys(G.pl).filter(p => T.res[p]).map(p => {
-    const R = T.res[p], idn = R.idn || ['', ''];
-    return {equipe: '', eleve: idn[0], prenom: idn[1], fin: !!R.fin,
-      rep: T.ids.map(id => { const v = R.r[id]; return v === undefined ? null : v < 0 ? 4 : v; }),
-      perm: T.ids.map(() => ident)};
-  });
-  const score = p => {
-    let b = 0, m = 0, s = 0;
-    p.rep.forEach((a, i) => { if (a == null || a === 4) s++; else if (a === qs[i].ok) b++; else m++; });
-    return {b: b, m: m, s: s, note: Math.max(0, 0.4 * (b - m / 3))};
-  };
-  const r = JeuxLiveExport.exporterTestFinal(Object.assign({date: date}, CONFIG_JEU), {qs: qs, joueurs: joueurs, score: score});
-  // Classement de séance (points, règle 26) : feuille xlsx avec le numéro du jeu en préfixe.
-  const rang = AC.rankList(G.pl), rk = [['Rang', 'Pseudo', 'Points', 'Bonnes réponses']];
-  rang.forEach((x, i) => rk.push([i + 1, x.n, x.pts, x.ok]));
-  rk.push([]); rk.push([JeuxLiveExport.COPIE]);
-  r.fichiers.push({name: '25_05_classement_seance.xlsx', data: JeuxLiveExport.xlsxBuild([{name: 'Classement séance', rows: rk, widths: [8, 24, 12, 18], dec: [], filter: true, last: 1 + rang.length}])});
-  return r;
+const tCs = s => '"' + String(s == null ? '' : s).replace(/"/g, '""') + '"';
+const COPY = '© 2026 SAS BELM DEVELOPPEMENT. Tous droits réservés.';
+const tAscii = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'x';
+function crc32(u) {
+  if (!crc32.t) { crc32.t = []; for (let n = 0, c; n < 256; n++) { c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; crc32.t[n] = c >>> 0; } }
+  let c = -1; for (let i = 0; i < u.length; i++) c = crc32.t[(c ^ u[i]) & 255] ^ (c >>> 8); return (c ^ -1) >>> 0;
 }
+function makeZip(files) {   // ZIP « stocké » (sans compression), noms en UTF-8
+  const enc = new TextEncoder(), parts = [], cd = []; let off = 0;
+  const u16 = n => [n & 255, (n >> 8) & 255], u32 = n => [n & 255, (n >> 8) & 255, (n >> 16) & 255, (n >>> 24) & 255];
+  files.forEach(f => {
+    const nm = enc.encode(f.name), crc = crc32(f.data), sz = f.data.length;
+    const lh = new Uint8Array([0x50, 0x4b, 3, 4, ...u16(20), ...u16(0x0800), ...u16(0), ...u16(0), ...u16(0x21), ...u32(crc), ...u32(sz), ...u32(sz), ...u16(nm.length), ...u16(0)]);
+    parts.push(lh, nm, f.data);
+    cd.push(new Uint8Array([0x50, 0x4b, 1, 2, ...u16(20), ...u16(20), ...u16(0x0800), ...u16(0), ...u16(0), ...u16(0x21), ...u32(crc), ...u32(sz), ...u32(sz), ...u16(nm.length), ...u16(0), ...u16(0), ...u16(0), ...u16(0), ...u32(0), ...u32(off)]), nm);
+    off += lh.length + nm.length + sz;
+  });
+  const cdSize = cd.reduce((a, b) => a + b.length, 0);
+  const end = new Uint8Array([0x50, 0x4b, 5, 6, 0, 0, 0, 0, ...u16(files.length), ...u16(files.length), ...u32(cdSize), ...u32(off), 0, 0]);
+  return new Blob(parts.concat(cd, [end]), {type:'application/zip'});
+}
+function tCsv(lines) { return new TextEncoder().encode('﻿' + lines.map(l => l.join(';')).join('\r\n') + '\r\n'); }
 window.testExport = () => {
   const T = G.T; if (!T || !Object.keys(T.res).length) { alert('Aucun résultat à exporter.'); return; }
-  const r = testExportFiles(new Date().toISOString().slice(0, 10));
-  const blob = new Blob([JeuxLiveExport.zipStore(r.fichiers)], {type: 'application/zip'}), a = document.createElement('a');
-  a.href = URL.createObjectURL(blob); a.download = r.nomZip; document.body.appendChild(a); a.click();
+  const cle = testCle(), banque = testBanque();
+  const refus = JeuxLiveExport.exportPossible(cle, banque); if (refus) { alert(refus); return; }
+  const joueurs = Object.keys(T.res).filter(p => G.pl[p]).map(p => {
+    const R = T.res[p], idn = R.idn || ['', ''];
+    return { pid: p, n: G.pl[p].n, nom: idn[0], prenom: idn[1], statut: R.fin ? 'terminé' : 'en cours', rep: R.r };
+  });
+  const r = JeuxLiveExport.paquetTestFinal({ numero: '25', titre: 'Modèles de contrôle d’accès', date: new Date().toISOString().slice(0, 10), seuil: AC.TEST.SEUIL,
+    qs: testTirage(), banque, cle, joueurs, tirageDe: testChoix,
+    corriger: j => { const c = testCorrige(j.pid); if (!c) return { erreurs: ['clé absente'] }; return c.erreurs ? { erreurs: c.erreurs } : { erreurs: [], score: c }; } });
+  if (r.erreur) { alert(r.erreur); return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([r.zip], { type: 'application/zip' })); a.download = r.nomZip; document.body.appendChild(a); a.click();
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); T.exp = now(); commit(true);
 };
 function testTab() {
   const T = G.T;
-  let h = `<div class="card"><h2>Test final · ${T_N} questions notées</h2><p class="muted">Tirage dans la banque de ${AC.BANK.q.length} questions : réparti sur les ${AC.BANK.themes.length} thèmes (± 1), équilibré en difficulté, différent à chaque séance. Même test pour toute la classe, ordre des questions et des réponses mélangé par étudiant. Sans minuteur ; « Valider le test » est définitif ; Rappel désactivé. Barème : bonne + 1, mauvaise − 1/3, « Je ne sais pas » 0 ; note /20 = 0,4 × (bonnes − mauvaises ÷ 3), plancher 0 ; réussite dès 10/20. Nom et prénom restent dans ce navigateur : jamais sur le relais, jamais projetés.</p>`;
+  let h = `<div class="card"><h2>Test final · ${T_N} questions notées</h2><p class="muted">Tirage du moteur commun dans la banque de ${AC.BANK.q.length} questions : réparti par thème et par niveau, différent à chaque séance ; même tirage pour tous, ordre propre à chaque étudiant.</p>`;
   if (!T) return h + `<button class="btn go" onclick="window.testLaunch()">▶ Lancer le test (tirage de ${T_N} questions)</button></div>`;
   const fin = Object.keys(T.res).filter(p => T.res[p].fin && G.pl[p]).length, np = nPl();
   h += `<p><b>${T.st === 'open' ? '● Test ouvert' : '■ Test clos'}</b> · ✓ ${fin} terminé(s) sur ${np} joueur(s)</p>
    ${T.st === 'open' ? '<button class="btn red sm" onclick="window.testClose()">■ Clore le test</button>' : '<button class="btn alt sm" onclick="window.testReopen()">▶ Rouvrir le test</button>'}
    <button class="btn alt sm" onclick="window.testExport()">⬇ Exporter les résultats (ZIP)</button>
    <p class="muted">${T.exp ? 'Dernier export : ' + new Date(T.exp).toLocaleTimeString('fr-FR') : '● Aucun export effectué.'} La page PowerPoint « TEST » ouvre le test, « TEST:c » le clôt.</p></div>`;
-  const th = {}, df = [0, 0, 0, 0]; T.ids.forEach(id => { const q = AC.BANKI[id]; th[q[1]] = (th[q[1]] || 0) + 1; df[q[2]]++; });
-  h += `<div class="card"><b>Tirage</b> <span class="muted">· difficulté : ${df[1]} faciles · ${df[2]} moyennes · ${df[3]} difficiles · par thème : ${AC.BANK.themes.map((x, i) => x[1] + ' ' + (th[i] || 0)).join(' · ')}</span></div>`;
+  const tir = testTirage(), th = {}, niv = {};
+  tir.forEach(q => { th[q.theme] = (th[q.theme] || 0) + 1; niv[q.niveau] = (niv[q.niveau] || 0) + 1; });
+  h += `<div class="card"><b>Tirage</b> <span class="muted">· niveaux : ${Object.keys(niv).sort().map(k => k + ' : ' + niv[k]).join(' · ')} · par thème : ${AC.BANK.themes.map(x => x[1] + ' ' + (th[x[0]] || 0)).join(' · ')}</span></div>`;
+  const cleOk = !!testCle();
   h += `<div class="card"><table style="width:100%;border-collapse:collapse"><tr><th align="left">Pseudo</th><th align="left">Nom Prénom</th><th align="left">État</th><th>Répondues</th><th>Bonnes</th><th>Mauvaises</th><th>Note /20</th></tr>`;
   Object.keys(G.pl).map(p => [p, G.pl[p]]).sort((a, b) => a[1].n.localeCompare(b[1].n, 'fr')).forEach(([p, P]) => {
-    const R = T.res[p], st = !R ? '○ pas commencé' : R.fin ? '✓ terminé' : '● en cours', gr = R && (R.fin || T.st === 'closed') ? tGrade(R) : null;
-    h += `<tr style="border-top:1px solid #1F3556"><td>${AC.avHtml(P.av)} ${AC.esc(P.n)}</td><td>${R && R.idn ? AC.esc(R.idn.join(' ')) : '—'}</td><td><b>${st}</b></td><td align="center">${R ? R.n + ' / ' + T.ids.length : '—'}</td><td align="center">${gr ? gr.g : '—'}</td><td align="center">${gr ? gr.b : '—'}</td><td align="center">${gr ? '<b>' + tF(gr.note) + '</b> ' + (gr.note >= 10 - 1e-9 ? '✓' : '✗') + (R.fin ? '' : ' ● non validé') : '—'}</td></tr>`;
+    const R = T.res[p], st = !R ? '○ pas commencé' : R.fin ? '✓ terminé' : '● en cours';
+    const gr = R && (R.fin || T.st === 'closed') ? testCorrige(p) : null, ok = !!(gr && !gr.erreurs);
+    const note = ok ? tF(gr.note) : gr ? '⚠ clé incomplète' : cleOk ? '—' : 'clé non chargée';
+    h += `<tr style="border-top:1px solid #1F3556"><td>${AC.avHtml(P.av)} ${AC.esc(P.n)}</td><td>${R && R.idn ? AC.esc(R.idn.join(' ')) : '—'}</td><td><b>${st}</b></td><td align="center">${R ? R.n + ' / ' + T_N : '—'}</td><td align="center">${ok ? gr.bonnes : '—'}</td><td align="center">${ok ? gr.mauvaises : '—'}</td><td align="center"><b>${note}</b></td></tr>`;
   });
   return h + '</table></div>';
 }

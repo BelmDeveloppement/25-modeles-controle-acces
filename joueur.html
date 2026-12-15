@@ -47,163 +47,10 @@ pre.ctx{margin:.5em 0;padding:10px 12px;background:#050A14;border:1px solid var(
 .sheet h3{color:var(--cy);margin:1em 0 .3em;font-size:1em}.sheet ul{padding-left:1.2em;margin:.3em 0}.sheet li{margin:.25em 0}
 body{max-width:760px;margin:0 auto}</style></head><body><div id="app" class="wrap"></div><script>/* © 2026 SAS BELM DEVELOPPEMENT. Tous droits réservés.  Jeu 25 : application d'interaction (moteur LAN Live), cours « Modèles de contrôle d'accès ». */
 'use strict';
-const AC = {};
-/* moteur : transport-relais */
-/* © 2026 SAS BELM DEVELOPPEMENT. Tous droits réservés. */
-/* Transport des jeux en direct : relais Cloudflare en WebSocket (principal), ntfy (secours).                */
-/* Extrait à l'identique de lan-live (jeu 22, moteur de référence). Charger après : const AC = {};         */
-AC.sleep = ms => new Promise(r => setTimeout(r, ms));
-AC.rid = n => { const a = 'abcdefghjkmnpqrstuvwxyz23456789'; let s = ''; const b = new Uint8Array(n); crypto.getRandomValues(b); b.forEach(x => s += a[x % a.length]); return s; };
-AC.hash = () => { const o = {}; location.hash.replace(/^#/, '').split('&').forEach(p => { const i = p.indexOf('='); if (i > 0) o[p.slice(0, i)] = decodeURIComponent(p.slice(i + 1)); }); return o; };
-AC.CH = 1500; AC.CHW = 50000;
-AC.DEFAULT_WS = 'wss://cpro-relay.belmdeveloppement.workers.dev/ps';   // relais Cloudflare (WebSocket, port 443) ; ntfy reste le repli
-AC.Relay = function (base, sid, ws) {
-  this.base = (base || AC.DEFAULT_RELAY).replace(/\/+$/, '');
-  this.tH = 'ac' + sid + 'h'; this.tP = 'ac' + sid + 'p'; this.tS = 'ac' + sid + 's';
-  this.room = sid;
-  const h = AC.hash(); this.wsBase = h.ws === '0' ? '' : (h.ws || (ws === undefined ? AC.DEFAULT_WS : ws));
-  this._subs = {}; this._acks = {}; this._seen = new Set(); this._ws = null; this._wsUp = false; this._fails = 0; this._dead = false;
-};
-AC.Relay.prototype.useWs = function (topic) { return !!this.wsBase && (topic === this.tH || topic === this.tP || topic === this.tS); };
-AC.Relay.prototype.wsUp = function () { return this._wsUp; };
-AC.Relay.prototype._statusAll = function () { Object.keys(this._subs).forEach(t => this._subs[t].upd && this._subs[t].upd()); };
-AC.Relay.prototype._wsOpen = function () {
-  if (!this.wsBase || this._ws || this._dead) return;
-  let w; try { w = new WebSocket(this.wsBase + (this.wsBase.indexOf('?') > 0 ? '&' : '?') + 'room=' + encodeURIComponent(this.room)); }
-  catch (e) { this._wsRetry(); return; }
-  this._ws = w; let ping = null, closed = false;
-  w.onopen = () => {
-    this._wsUp = true; this._fails = 0;
-    Object.keys(this._subs).forEach(t => { if (this._subs[t].ws) w.send(JSON.stringify({a: 'sub', t, since: this._subs[t].last})); });
-    ping = setInterval(() => { try { w.send('ping'); } catch (e) {} }, 25000);
-    this._statusAll();
-  };
-  w.onmessage = e => {
-    if (e.data === 'pong') return;
-    let m; try { m = JSON.parse(e.data); } catch (x) { return; }
-    if (m.a === 'ack') { const k = this._acks[m.u]; if (k) { clearTimeout(k.t); delete this._acks[m.u]; if (m.n === 0 && k.fb) k.fb(); } return; }
-    if (m.a !== 'msg') return;
-    const s = this._subs[m.t]; if (!s) return;
-    s.last = m.id;
-    let o; try { o = JSON.parse(m.m); } catch (x) { return; }
-    s.cb(o, m.t === this.tS && m.ts ? {time: m.ts / 1000, ws: true} : undefined);   // sujet diapos : horodatage serveur (pour ignorer les diapos d'avant l'ouverture)
-  };
-  const end = () => {
-    if (closed) return; closed = true; clearInterval(ping);
-    this._ws = null; this._wsUp = false; this._fails++; this._statusAll(); this._wsRetry();
-  };
-  w.onclose = end; w.onerror = end;
-};
-AC.Relay.prototype._wsRetry = function () { if (this._dead) return; setTimeout(() => this._wsOpen(), Math.min(15000, 1000 * Math.pow(2, Math.min(this._fails, 4)))); };
-AC.Relay.prototype._wsSend = function (o) { try { this._ws.send(JSON.stringify(o)); return true; } catch (e) { return false; } };
-AC.Relay.prototype._ntfy = async function (topic, body) {
-  for (let i = 0; i < 5; i++) {
-    try { const r = await fetch(this.base + '/' + topic, {method: 'POST', body}); if (r.ok) return true; if (r.status === 429) await AC.sleep(4000); }
-    catch (e) { /* réseau */ }
-    await AC.sleep(500 * (i + 1));
-  }
-  return false;
-};
-/* post : par WebSocket si disponible (avec repli sur ntfy si personne n'écoute ou pas d'accusé), sinon par ntfy */
-AC.Relay.prototype.post = async function (topic, obj) {
-  obj = Object.assign({_u: AC.rid(10)}, obj);
-  const body = JSON.stringify(obj);
-  if (this.useWs(topic) && this._wsUp) {
-    const fb = () => this._ntfy(topic, body);
-    const t = setTimeout(() => { delete this._acks[obj._u]; fb(); }, 2500);
-    this._acks[obj._u] = {t, fb};
-    if (this._wsSend({a: 'pub', t: topic, m: body, u: obj._u})) return true;
-    clearTimeout(t); delete this._acks[obj._u];
-  }
-  return this._ntfy(topic, body);
-};
-AC.Relay.prototype.sub = function (topic, since, onmsg, onstatus) {
-  let last = since, es = null, dead = false, esOk = false;
-  const seen = this._seen;
-  const deliver = (o, m) => {
-    if (o && o._u) { if (seen.has(o._u)) return; seen.add(o._u); if (seen.size > 20000) seen.clear(); }
-    onmsg(o, m);
-  };
-  const upd = () => onstatus && onstatus(esOk || this._wsUp ? 'ok' : 'retry');
-  const open = () => {
-    if (dead) return;
-    es = new EventSource(this.base + '/' + topic + '/sse?since=' + encodeURIComponent(last));
-    es.onopen = () => { esOk = true; upd(); };
-    es.onerror = () => { esOk = false; upd(); try { es.close(); } catch (e) {} setTimeout(open, this._wsUp ? 15000 : 2500); };
-    es.onmessage = e => {
-      let m; try { m = JSON.parse(e.data); } catch (x) { return; }
-      if (m.event && m.event !== 'message') return;
-      if (m.id) last = m.id;
-      let o; try { o = JSON.parse(m.message); } catch (x) { return; }
-      deliver(o, m);
-    };
-  };
-  open();
-  if (this.useWs(topic)) {
-    this._subs[topic] = {last: 0, cb: (o, mm) => deliver(o, mm), ws: true, upd};
-    if (this._wsUp) this._wsSend({a: 'sub', t: topic, since: 0}); else this._wsOpen();
-  }
-  return () => { dead = true; try { es.close(); } catch (e) {} delete this._subs[topic]; };
-};
-AC.Relay.prototype.pubState = function (st) {
-  const s = JSON.stringify(st), n = Math.ceil(s.length / AC.CH);
-  const ntfyGo = () => {               // copie sur ntfy (repli) : seulement si le relais ne suffit pas, pour ménager le quota de ntfy.sh
-    this._pending = {v: st.v, s, n};
-    if (this._busy) return;
-    this._busy = true;
-    (async () => {
-      while (this._pending) {
-        const p = this._pending; this._pending = null;
-        let ok = true;
-        for (let i = 0; i < p.n && ok; i++) ok = await this._ntfy(this.tH, JSON.stringify({_u: AC.rid(10), v: p.v, i, n: p.n, d: p.s.slice(i * AC.CH, (i + 1) * AC.CH)}));
-        this.lastOk = ok;
-      }
-      this._busy = false;
-    })();
-  };
-  if (this.wsBase && this._wsUp) {     // WebSocket : état complet en un ou quelques gros messages, immédiat
-    const k = Math.ceil(s.length / AC.CHW);
-    let sent = true;
-    for (let i = 0; i < k; i++) {
-      const u = AC.rid(10);
-      if (i === 0) {                   // accusé du relais : si aucun abonné (n=0) ou pas de réponse en 2,5 s, on recopie sur ntfy
-        const t = setTimeout(() => { delete this._acks[u]; ntfyGo(); }, 2500);
-        this._acks[u] = {t, fb: ntfyGo};
-      }
-      if (!this._wsSend({a: 'pub', t: this.tH, m: JSON.stringify({_u: AC.rid(10), v: st.v, i, n: k, d: s.slice(i * AC.CHW, (i + 1) * AC.CHW)}), u: i === 0 ? u : undefined})) sent = false;
-    }
-    if (sent && AC.hash().ntfy !== '1') return;     // ajouter « &ntfy=1 » au lien de la tour pour toujours doubler sur ntfy
-  }
-  ntfyGo();
-};
-AC.Assembler = function (cb) {
-  const parts = {}; let cur = -1;
-  return o => {
-    if (o == null || o.v == null || o.v < cur) return;
-    const key = o.v + '/' + o.n, p = parts[key] || (parts[key] = {n: o.n, a: []});
-    p.a[o.i] = o.d;
-    let ok = true; for (let i = 0; i < p.n; i++) if (p.a[i] == null) ok = false;
-    if (ok && o.v > cur) {
-      cur = o.v;
-      try { cb(JSON.parse(p.a.join(''))); } catch (e) { console.error(e); }
-      Object.keys(parts).forEach(k => { if (parseInt(k, 10) < cur) delete parts[k]; });
-    }
-  };
-};
-
+var AC = window.AC || {};
+</script><script src="vendor/moteur-jeuxlive/transport/relais.js"></script><script src="vendor/moteur-jeuxlive/moteur/test-final.js"></script><script src="vendor/moteur-jeuxlive/moteur/bilan-test.js"></script><script>
 /* ---------------- Habillage : salle réseau / supervision ---------------- */
 AC.DEFAULT_RELAY = 'https://ntfy.sh';
-
-/* Resynchronisation (règle 10) : relit depuis le début le sujet des diapos.
-   Sur WebSocket : réabonnement depuis 0 ; sinon : réouverture de la liaison. Déclenchée par « Resynchroniser ». */
-AC.Relay.prototype.resync = function () {
-  this._seen.clear();
-  const s = this._subs[this.tS];
-  if (s) s.last = 0;
-  if (this._wsUp && this._ws) return this._wsSend({a: 'sub', t: this.tS, since: 0}) ? 'reabonner' : 'rouvrir';
-  this._fails = 0; this._wsOpen();
-  return 'rouvrir';
-};
 
 /* moteur : regles */
 /* © 2026 SAS BELM DEVELOPPEMENT. Tous droits réservés. */
@@ -347,7 +194,6 @@ AC.gainPlusieursReponses = function (nOK, ms, dur, mult) {
   return {late: late, gain: Math.round(nOK * AC.BASE * (late ? AC.LATE : 1)) * mult};
 };
 
-AC.DEFAULT_RELAY = 'https://ntfy.sh';
 
 /* ---------------- Relais (ntfy) : états diffusés en morceaux ---------------- */
 /* post : par WebSocket si disponible (avec repli sur ntfy si personne n'écoute ou pas d'accusé), sinon par ntfy */
@@ -588,23 +434,20 @@ let TST = {}; try { TST = JSON.parse(localStorage.getItem(LST) || '{}'); } catch
 const tsave = () => { try { localStorage.setItem(LST, JSON.stringify(TST)); } catch (e) {} };
 AC.BANKI = {}; AC.BANK.q.forEach(q => { AC.BANKI[q[0]] = q; });
 let tLastSend = 0, tTimer = null;
-async function tEnc(obj) {   // chiffrement ECDH P-256 + AES-GCM vers la clé publique du TDC : le relais ne voit rien
-  const pk = await crypto.subtle.importKey('raw', tb64d(pub.tf.pk), {name:'ECDH', namedCurve:'P-256'}, false, []);
-  const kp = await crypto.subtle.generateKey({name:'ECDH', namedCurve:'P-256'}, true, ['deriveKey']);
-  const k = await crypto.subtle.deriveKey({name:'ECDH', public:pk}, kp.privateKey, {name:'AES-GCM', length:256}, false, ['encrypt']);
-  const iv = crypto.getRandomValues(new Uint8Array(12));
-  const ct = await crypto.subtle.encrypt({name:'AES-GCM', iv}, k, new TextEncoder().encode(JSON.stringify(obj)));
-  return {e:tb64e(await crypto.subtle.exportKey('raw', kp.publicKey)), iv:tb64e(iv), c:tb64e(ct)};
-}
 const tAnswered = () => Object.keys(TST.r || {}).length;
-async function tSend(fin) {
-  if (!pub || !pub.tf || !pub.tf.pk) return;
+async function tSend(fin) {   // réponses en clair (moteur commun, comme le jeu 26) : « E » en cours, « V » définitif
+  if (!pub || !pub.tf || !pub.tf.st) return;
   tLastSend = Date.now();
-  try { const m = await tEnc({ts:Date.now(), idn:TST.idn, r:TST.r || {}, fin:fin ? 1 : 0}); send(Object.assign({k:fin ? 'T' : 'TP', n:tAnswered()}, m)); } catch (e) {}
+  try { await send({ k: fin ? 'V' : 'E', rep: TST.r || {}, idn: TST.idn || null }); } catch (e) {}
 }
 const tLater = () => { clearTimeout(tTimer); tTimer = setTimeout(() => tSend(false), 1500); };
-const tOrder = () => tshuf(pub.tf.ids, trng(tseed(pub.tf.seed + ':' + me.pid + ':q')));
-const tOpts = id => tshuf([0, 1, 2, 3], trng(tseed(pub.tf.seed + ':' + me.pid + ':' + id)));
+const BANQUE = AC.BANK.q.map(q => ({ num: +q[0].slice(1), theme: AC.BANK.themes[q[1]][0], niveau: q[2], enonce: q[3], propositions: q[4] }));   // même banque que la tour
+let tQkey = '', tQcache = null;
+function tQ() {   // questions et réponses dans l'ordre propre à ce joueur (moteur commun, sans clé)
+  const k = pub.tf.seed + '|' + me.pid;
+  if (tQkey !== k) { tQkey = k; tQcache = AC.TEST.choixEtudiant(AC.TEST.tirer(BANQUE, pub.tf.seed), k); }
+  return tQcache;
+}
 window.tStart = () => {
   const a = ($('idn1').value || '').trim().slice(0, 40), b = ($('idn2').value || '').trim().slice(0, 40);
   if (!a || !b) { $('terr').textContent = 'Saisissez votre nom et votre prénom.'; return; }
@@ -613,7 +456,7 @@ window.tStart = () => {
 window.tPick = (id, v) => { if (TST.fin) return; TST.r = TST.r || {}; TST.r[id] = v; tsave(); tLater(); render(); };
 window.tGo = i => { TST.i = i; tsave(); render(); window.scrollTo(0, 0); };
 window.tValid = () => {
-  const n = pub.tf.ids.length, got = tAnswered();
+  const n = pub.tf.n, got = tAnswered();
   if (!confirm('Valider le test est DÉFINITIF : vous ne pourrez plus modifier vos réponses.\n' + got + ' réponse(s) sur ' + n + ' (les autres compteront comme « Je ne sais pas »).\nValider ?')) return;
   TST.fin = 1; tsave(); tSend(true); render();
 };
@@ -621,7 +464,7 @@ function tRender() {   // retourne true si l'écran est géré par le test final
   const t = pub.tf; if (!t || !t.st) return false;
   const a = document.activeElement; if (a && /^idn[12]$/.test(a.id)) { tinyStatus(); return true; }
   if (TST.seed !== t.seed) { TST = {seed:t.seed, r:{}, i:0, idn:TST.idn || null, fin:0}; tsave(); }
-  const n = t.ids.length, done = (t.done || []).indexOf(me.pid) >= 0, act = (t.act || []).indexOf(me.pid) >= 0;
+  const n = t.n, done = (t.done || []).indexOf(me.pid) >= 0, act = (t.act || []).indexOf(me.pid) >= 0;
   if (done && !TST.fin) { TST.fin = 1; tsave(); }
   let h = topbar();
   if (TST.fin) {
@@ -634,20 +477,20 @@ function tRender() {   // retourne true si l'écran est géré par le test final
     h += `<div style="padding:12px"><div class="card"><h1 class="mono">Test final</h1>
       <p><b>${n} questions notées</b>, chacune avec 4 propositions et « Je ne sais pas ».</p>
       <ul><li>Bonne réponse : + 1 · mauvaise réponse : − 1/3 · « Je ne sais pas » : 0.</li><li>Pas de minuteur : travaillez à votre rythme.</li><li>Vous pouvez revenir sur vos réponses jusqu’au bouton « Valider le test », qui est <b>définitif</b>.</li><li>Le bouton « Rappel » est désactivé.</li></ul>
-      <p>Pour la note, saisissez vos <b>nom et prénom</b> (distincts de votre pseudo). Ils ne sont ni affichés aux autres joueurs ni projetés : ils sont transmis chiffrés à l’enseignant seul.</p>
+      <p>Pour la note, saisissez vos <b>nom et prénom</b> (distincts de votre pseudo). Ils ne sont ni affichés aux autres joueurs ni projetés : ils sont transmis à l’enseignant avec vos réponses.</p>
       <input id="idn1" maxlength="40" placeholder="Nom" style="width:100%;padding:12px;margin:4px 0;font-size:1.1em;background:#050A14;color:#E8F1FF;border:2px solid #1F3556;border-radius:10px">
       <input id="idn2" maxlength="40" placeholder="Prénom" style="width:100%;padding:12px;margin:4px 0;font-size:1.1em;background:#050A14;color:#E8F1FF;border:2px solid #1F3556;border-radius:10px" onkeydown="if(event.key==='Enter')tStart()">
       <p id="terr" class="ko"></p><button class="btn go xl" onclick="tStart()">Commencer le test</button></div></div>`;
   } else {
     if (!act && Date.now() - tLastSend > 8000) tSend(false);   // l’enseignant ne nous connaît pas encore : on se représente
-    const ord = tOrder(), i = Math.min(Math.max(+TST.i || 0, 0), n - 1), id = ord[i], q = AC.BANKI[id], r = TST.r || {}, v = r[id];
+    const ch = tQ(), i = Math.min(Math.max(+TST.i || 0, 0), n - 1), c = ch[i], id = c.num, r = TST.r || {}, v = r[id];
     h += `<div style="padding:12px"><div class="card"><div style="display:flex;justify-content:space-between;flex-wrap:wrap"><b>Test final · Question ${i + 1} / ${n}</b><span class="muted">${tAnswered()} répondue(s) sur ${n}</span></div>
-      <p style="font-size:1.1em;margin:.7em 0"><b>${AC.esc(q[3])}</b></p>`;
-    tOpts(id).forEach((o, k) => { h += `<button class="opt${v === o ? ' sel' : ''}" style="--oc:${AC.LCOL[k]}" onclick="tPick('${id}',${o})"><span class="lt">${AC.LET[k]}</span><span style="flex:1">${AC.esc(q[4][o])}</span>${v === o ? '<b>✓</b>' : ''}</button>`; });
-    h += `<button class="opt${v === -1 ? ' sel' : ''}" style="--oc:#9fb3d1" onclick="tPick('${id}',-1)"><span class="lt">?</span><span style="flex:1">Je ne sais pas (0 point)</span>${v === -1 ? '<b>✓</b>' : ''}</button>
+      <p style="font-size:1.1em;margin:.7em 0"><b>${AC.esc(c.enonce)}</b></p>`;
+    [0, 1, 2, 3].forEach(o => { const k = o; h += `<button class="opt${v === o ? ' sel' : ''}" style="--oc:${AC.LCOL[k]}" onclick="tPick('${id}',${o})"><span class="lt">${AC.LET[k]}</span><span style="flex:1">${AC.esc(c.propositions[c.perm[o]])}</span>${v === o ? '<b>✓</b>' : ''}</button>`; });
+    h += `<button class="opt${v === 'nsp' ? ' sel' : ''}" style="--oc:#9fb3d1" onclick="tPick('${id}','nsp')"><span class="lt">?</span><span style="flex:1">Je ne sais pas (0 point)</span>${v === 'nsp' ? '<b>✓</b>' : ''}</button>
       <div style="display:flex;gap:8px;margin-top:10px"><button class="btn alt" ${i ? '' : 'disabled'} onclick="tGo(${i - 1})">◀ Précédente</button><button class="btn alt" ${i < n - 1 ? '' : 'disabled'} onclick="tGo(${i + 1})">Suivante ▶</button></div></div>
       <div class="card" style="margin-top:10px"><b>Mes réponses</b> <span class="muted">(✓ répondue · ? je ne sais pas · ○ pas encore)</span><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">`;
-    ord.forEach((x, j) => { const y = r[x]; h += `<button class="btn alt sm" style="${j === i ? 'outline:3px solid #F0E442;' : ''}" onclick="tGo(${j})">${j + 1} ${y === undefined ? '○' : y === -1 ? '?' : '✓'}</button>`; });
+    ch.forEach((cx, j) => { const x = cx.num, y = r[x]; h += `<button class="btn alt sm" style="${j === i ? 'outline:3px solid #F0E442;' : ''}" onclick="tGo(${j})">${j + 1} ${y === undefined ? '○' : y === 'nsp' ? '?' : '✓'}</button>`; });
     h += `</div></div><button class="btn go xl" style="margin-top:10px" onclick="tValid()">Valider le test (${tAnswered()} réponse(s) sur ${n}) · définitif</button></div>`;
   }
   $('app').innerHTML = h + `<div class="foot" style="padding-bottom:64px">${AC.FOOT}<br><span id="st">${status}</span></div><div id="fx">${fxHtml()}</div>`;
