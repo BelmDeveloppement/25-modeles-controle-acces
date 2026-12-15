@@ -151,7 +151,7 @@ _pe = patch_enseignant
 def patch_enseignant(s):
     s = _pe(s)
     i = s.index('function guideTab() {')
-    s = s[:i] + open(os.path.join(R, 'tools', 'test_tdc.js'), encoding='utf8').read() + '\n' + s[i:]
+    s = s[:i] + open(os.path.join(R, 'vendor', 'moteur-jeuxlive', 'moteur', 'export.js'), encoding='utf8').read() + '\n' + open(os.path.join(R, 'tools', 'test_tdc.js'), encoding='utf8').read() + '\n' + s[i:]
     s = sub(s, "if (relay) relay.pubState(buildPub()); }", "if (relay) relay.pubState(Object.assign(buildPub(), {tf:testPub(), test_final:G.T && G.T.st === 'open' ? 1 : 0})); }", what='publish-tf')
     s = sub(s, "  else if (o.k === 'R') {   // signalement", "  else if (o.k === 'T' || o.k === 'TP') { testMsg(o); return; }\n  else if (o.k === 'R') {   // signalement", what='onMsg-test')
     s = sub(s, "['sign', 'Signalements (' + (G.reports || []).length + ')'], ['guide', 'Guide']];", "['sign', 'Signalements (' + (G.reports || []).length + ')'], ['test', 'Test final' + (G.T ? (G.T.st === 'open' ? ' ●' : ' ■') : '')], ['guide', 'Guide']];", what='tabs-test')

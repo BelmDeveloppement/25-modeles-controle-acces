@@ -62,55 +62,35 @@ function tGrade(R) {
   return {g, b, s, note:Math.max(0, 0.4 * (g - b / 3))};
 }
 const tF = x => (Math.round(x * 10) / 10).toFixed(1).replace('.', ',');
-const tCs = s => '"' + String(s == null ? '' : s).replace(/"/g, '""') + '"';
-const COPY = '© 2026 SAS BELM DEVELOPPEMENT. Tous droits réservés.';
-const tAscii = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'x';
-function crc32(u) {
-  if (!crc32.t) { crc32.t = []; for (let n = 0, c; n < 256; n++) { c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; crc32.t[n] = c >>> 0; } }
-  let c = -1; for (let i = 0; i < u.length; i++) c = crc32.t[(c ^ u[i]) & 255] ^ (c >>> 8); return (c ^ -1) >>> 0;
-}
-function makeZip(files) {   // ZIP « stocké » (sans compression), noms en UTF-8
-  const enc = new TextEncoder(), parts = [], cd = []; let off = 0;
-  const u16 = n => [n & 255, (n >> 8) & 255], u32 = n => [n & 255, (n >> 8) & 255, (n >> 16) & 255, (n >>> 24) & 255];
-  files.forEach(f => {
-    const nm = enc.encode(f.name), crc = crc32(f.data), sz = f.data.length;
-    const lh = new Uint8Array([0x50, 0x4b, 3, 4, ...u16(20), ...u16(0x0800), ...u16(0), ...u16(0), ...u16(0x21), ...u32(crc), ...u32(sz), ...u32(sz), ...u16(nm.length), ...u16(0)]);
-    parts.push(lh, nm, f.data);
-    cd.push(new Uint8Array([0x50, 0x4b, 1, 2, ...u16(20), ...u16(20), ...u16(0x0800), ...u16(0), ...u16(0), ...u16(0x21), ...u32(crc), ...u32(sz), ...u32(sz), ...u16(nm.length), ...u16(0), ...u16(0), ...u16(0), ...u16(0), ...u32(0), ...u32(off)]), nm);
-    off += lh.length + nm.length + sz;
+// Export du test final (règle 34) : le générateur vient du moteur commun (vendor/moteur-jeuxlive, moteur/export.js).
+const CONFIG_JEU = {numero:'25', titre:'Modèles de contrôle d’accès', seuil:10};
+function testExportFiles(date) {
+  const T = G.T, K = SEC.T.k, ident = [0, 1, 2, 3];
+  const qs = T.ids.map(id => { const q = AC.BANKI[id]; return {id: id, theme: AC.BANK.themes[q[1]][1], page: '', q: q[3], o: q[4], ok: K[id][0]}; });
+  const joueurs = Object.keys(G.pl).filter(p => T.res[p]).map(p => {
+    const R = T.res[p], idn = R.idn || ['', ''];
+    return {equipe: '', eleve: idn[0], prenom: idn[1], fin: !!R.fin,
+      rep: T.ids.map(id => { const v = R.r[id]; return v === undefined ? null : v < 0 ? 4 : v; }),
+      perm: T.ids.map(() => ident)};
   });
-  const cdSize = cd.reduce((a, b) => a + b.length, 0);
-  const end = new Uint8Array([0x50, 0x4b, 5, 6, 0, 0, 0, 0, ...u16(files.length), ...u16(files.length), ...u32(cdSize), ...u32(off), 0, 0]);
-  return new Blob(parts.concat(cd, [end]), {type:'application/zip'});
-}
-function tCsv(lines) { return new TextEncoder().encode('﻿' + lines.map(l => l.join(';')).join('\r\n') + '\r\n'); }
-function testFiles() {
-  const T = G.T, K = SEC.T.k, files = [], used = {}, syn = [['Nom', 'Prénom', 'Pseudo', 'Statut', 'Bonnes', 'Mauvaises', 'Sans réponse', 'Note sur 20', 'Réussite (seuil 10/20)'].map(tCs)], notes = [];
-  const pids = Object.keys(G.pl).filter(p => T.res[p]).sort((a, b) => (T.res[a].idn || ['', ''])[0].localeCompare((T.res[b].idn || ['', ''])[0], 'fr'));
-  pids.forEach(p => {
-    const R = T.res[p], P = G.pl[p], gr = tGrade(R), idn = R.idn || ['', ''], st = R.fin ? 'Terminé' : 'En cours (non validé)';
-    let nm = '25_test_' + tAscii(idn[0]) + '_' + tAscii(idn[1]); used[nm] = (used[nm] || 0) + 1; if (used[nm] > 1) nm += '_' + used[nm];
-    const L = [['N°', 'Thème', 'Difficulté', 'Énoncé', 'Réponse de l’étudiant', 'Bonne réponse', 'Résultat', 'Points'].map(tCs)];
-    T.ids.forEach((id, i) => {
-      const q = AC.BANKI[id], v = R.r[id], ok = K[id][0], res = v === undefined || v < 0 ? '○ sans réponse' : v === ok ? '✓ bonne' : '✗ mauvaise';
-      L.push([i + 1, tCs(AC.BANK.themes[q[1]][1]), q[2], tCs(q[3]), tCs(v === undefined ? '(non répondu)' : v < 0 ? 'Je ne sais pas' : q[4][v]), tCs(q[4][ok]), tCs(res), v === undefined || v < 0 ? '0' : v === ok ? '1' : '-0,3333']);
-    });
-    L.push([]); L.push([tCs('Nom'), tCs(idn[0])]); L.push([tCs('Prénom'), tCs(idn[1])]); L.push([tCs('Pseudo'), tCs(P.n)]); L.push([tCs('Statut'), tCs(st)]);
-    L.push([tCs('Bonnes / Mauvaises / Sans réponse'), gr.g + ' / ' + gr.b + ' / ' + gr.s]); L.push([tCs('Note sur 20 = 0,4 × (bonnes − mauvaises ÷ 3), plancher 0'), tF(gr.note)]); L.push([tCs(COPY)]);
-    files.push({name:nm + '.csv', data:tCsv(L)});
-    syn.push([tCs(idn[0]), tCs(idn[1]), tCs(P.n), tCs(st), gr.g, gr.b, gr.s, tF(gr.note), tCs(gr.note >= 10 - 1e-9 ? '✓ réussi' : '✗ échec')]); notes.push(gr.note);
-  });
-  syn.push([]); syn.push([tCs('Étudiants'), notes.length]); if (notes.length) syn.push([tCs('Moyenne de la classe /20'), tF(notes.reduce((a, b) => a + b, 0) / notes.length)]);
-  syn.push([tCs('Tirage'), tCs(T.ids.length + ' questions de la banque de ' + AC.BANK.q.length)]); syn.push([tCs(COPY)]);
-  files.unshift({name:'25_test_synthese.csv', data:tCsv(syn)});
-  const rk = [['Rang', 'Pseudo', 'Points', 'Bonnes réponses'].map(tCs)]; AC.rankList(G.pl).forEach((x, i) => rk.push([i + 1, tCs(x.n), x.pts, x.ok])); rk.push([]); rk.push([tCs(COPY)]);
-  files.push({name:'25_classement_seance.csv', data:tCsv(rk)});
-  return files;
+  const score = p => {
+    let b = 0, m = 0, s = 0;
+    p.rep.forEach((a, i) => { if (a == null || a === 4) s++; else if (a === qs[i].ok) b++; else m++; });
+    return {b: b, m: m, s: s, note: Math.max(0, 0.4 * (b - m / 3))};
+  };
+  const r = JeuxLiveExport.exporterTestFinal(Object.assign({date: date}, CONFIG_JEU), {qs: qs, joueurs: joueurs, score: score});
+  // Classement de séance (points, règle 26) : feuille xlsx avec le numéro du jeu en préfixe.
+  const rang = AC.rankList(G.pl), rk = [['Rang', 'Pseudo', 'Points', 'Bonnes réponses']];
+  rang.forEach((x, i) => rk.push([i + 1, x.n, x.pts, x.ok]));
+  rk.push([]); rk.push([JeuxLiveExport.COPIE]);
+  r.fichiers.push({name: '25_05_classement_seance.xlsx', data: JeuxLiveExport.xlsxBuild([{name: 'Classement séance', rows: rk, widths: [8, 24, 12, 18], dec: [], filter: true, last: 1 + rang.length}])});
+  return r;
 }
 window.testExport = () => {
   const T = G.T; if (!T || !Object.keys(T.res).length) { alert('Aucun résultat à exporter.'); return; }
-  const blob = makeZip(testFiles()), a = document.createElement('a');
-  a.href = URL.createObjectURL(blob); a.download = '25_test_final_' + new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '') + '.zip'; document.body.appendChild(a); a.click();
+  const r = testExportFiles(new Date().toISOString().slice(0, 10));
+  const blob = new Blob([JeuxLiveExport.zipStore(r.fichiers)], {type: 'application/zip'}), a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = r.nomZip; document.body.appendChild(a); a.click();
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); T.exp = now(); commit(true);
 };
 function testTab() {
