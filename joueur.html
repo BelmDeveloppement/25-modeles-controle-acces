@@ -286,11 +286,14 @@ function tinyStatus() { const e = $('st'); if (e) e.textContent = status; }
 const key = () => pub && pub.cur ? pub.cur.qid + '#' + pub.cur.k : '';
 const myRec = () => APERCU ? (pub ? [0, 0] : null) : pub && pub.me && pub.me[me.pid];
 
-window.setAv = a => { me.av = a; save(); const n = $('nm') ? $('nm').value : ''; render(); if ($('nm')) $('nm').value = n; };
+window.setAv = a => { me.av = a; save(); const n = $('nm') ? $('nm').value : '', o = $('nom') ? $('nom').value : '', r = $('prenom') ? $('prenom').value : ''; render(); if ($('nm')) { $('nm').value = n; $('nom').value = o; $('prenom').value = r; } };
 window.join = () => {
   const n = ($('nm').value || '').trim().slice(0, 16);
   if (!n) { $('err').textContent = 'Saisissez un pseudo.'; return; }
-  me.n = n; me.av = me.av || AC.AV[0]; save(); send({k:'J', n, av:me.av, re:$('re') && $('re').checked ? 1 : 0, g:me.gen}); lastJoin = Date.now(); status = 'inscription envoyée…'; render();
+  const nom = ($('nom').value || '').trim().slice(0, 40), prenom = ($('prenom').value || '').trim().slice(0, 40);
+  if (!nom || !prenom) { $('err').textContent = 'Saisissez votre nom et votre prénom.'; return; }
+  me.idn = [nom, prenom];
+  me.n = n; me.av = me.av || AC.AV[0]; save(); send({k:'J', n, av:me.av, re:$('re') && $('re').checked ? 1 : 0, g:me.gen, nom, prenom}); lastJoin = Date.now(); status = 'inscription envoyée…'; render();
 };
 window.pick = i => { if (APERCU) return; const k = key(); if (sent[k] !== undefined) return; draft[k] = i; render(); };
 window.sheetTo = k => { sheet = (sheet === k ? '' : k); if (!sheet && dirty) { dirty = false; render(); return; } renderFx(); };
@@ -463,7 +466,8 @@ window.tValid = () => {
 function tRender() {   // retourne true si l'écran est géré par le test final
   const t = pub.tf; if (!t || !t.st) return false;
   const a = document.activeElement; if (a && /^idn[12]$/.test(a.id)) { tinyStatus(); return true; }
-  if (TST.seed !== t.seed) { TST = {seed:t.seed, r:{}, i:0, idn:TST.idn || null, fin:0}; tsave(); }
+  if (!TST.idn && me.idn) TST.idn = me.idn;
+  if (TST.seed !== t.seed) { TST = {seed:t.seed, r:{}, i:0, idn:TST.idn || me.idn || null, fin:0}; tsave(); }
   const n = t.n, done = (t.done || []).indexOf(me.pid) >= 0, act = (t.act || []).indexOf(me.pid) >= 0;
   if (done && !TST.fin) { TST.fin = 1; tsave(); }
   let h = topbar();
@@ -546,7 +550,8 @@ function render() {
   let h;
   if (!me.n) {
     h = `<div class="card" style="margin:16px"><h1 class="mono" style="color:#29D3FF">JEU 25</h1><p>Modèles de contrôle d’accès : DAC, MAC, RBAC, ABAC…</p><p class="muted">${AC.PORTS(10)}</p>
-      <p>Votre avatar :</p><div id="avs" style="display:flex;flex-wrap:wrap;gap:6px">${AC.AV.map(a => `<button class="btn alt sm" style="font-size:1.5em;padding:.15em .4em;${(me.av || AC.AV[0]) === a ? 'outline:3px solid #56B4E9' : ''}" onclick="setAv('${a}')">${a}</button>`).join('')}</div><p>Votre pseudo :</p><input id="nm" value="${AC.esc(me.last || '')}" maxlength="16" style="width:100%;padding:12px;font-size:1.1em;background:#050A14;color:#E8F1FF;border:2px solid #1F3556;border-radius:10px" onkeydown="if(event.key==='Enter')join()" autofocus>
+      <p>Votre avatar :</p><div id="avs" style="display:flex;flex-wrap:wrap;gap:6px">${AC.AV.map(a => `<button class="btn alt sm" style="font-size:1.5em;padding:.15em .4em;${(me.av || AC.AV[0]) === a ? 'outline:3px solid #56B4E9' : ''}" onclick="setAv('${a}')">${a}</button>`).join('')}</div><p>Votre pseudo (affiché aux autres) :</p><input id="nm" value="${AC.esc(me.last || '')}" maxlength="16" style="width:100%;padding:12px;font-size:1.1em;background:#050A14;color:#E8F1FF;border:2px solid #1F3556;border-radius:10px" onkeydown="if(event.key==='Enter')join()" autofocus>
+      <p>Vos nom et prénom (réservés à l’enseignant pour la note ; ni affichés ni projetés) :</p><input id="nom" maxlength="40" placeholder="Nom" value="${AC.esc((me.idn||[])[0]||'')}" style="width:100%;padding:12px;margin:4px 0;font-size:1.1em;background:#050A14;color:#E8F1FF;border:2px solid #1F3556;border-radius:10px"><input id="prenom" maxlength="40" placeholder="Prénom" value="${AC.esc((me.idn||[])[1]||'')}" style="width:100%;padding:12px;margin:4px 0;font-size:1.1em;background:#050A14;color:#E8F1FF;border:2px solid #1F3556;border-radius:10px">
       <label class="muted" style="display:block;margin:8px 0"><input type="checkbox" id="re"> Je reprends ma partie (j’ai changé d’appareil : même pseudo)</label><p id="err" class="ko"></p><button class="btn go xl" onclick="join()">Se connecter au réseau</button></div>`;
     $('app').innerHTML = h + `<div class="foot" style="padding-bottom:64px">${AC.FOOT}<br><span id="st">${status}</span></div><div id="fx">${fxHtml()}</div>`; return;
   }
