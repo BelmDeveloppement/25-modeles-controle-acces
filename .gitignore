@@ -1,1 +1,17 @@
 __pycache__/
+# Fichiers privés : banque avec réponses, scripts de fabrication, sources (règle 38). Jamais suivis par git.
+data/questions.json
+data/bank_sources.json
+data/bank_edits.py
+data/bank_fixes.py
+data/bank_fixlist.py
+data/bank_load.py
+data/bank_stats.py
+data/build_questions.py
+data/multi_items.py
+data/multi_patch.py
+data/bank/t*.py
+data/bank/ids.json
+data/bank_enc.json.bak
+data/__pycache__/
+data/bank/__pycache__/
