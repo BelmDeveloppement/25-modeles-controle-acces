@@ -1,0 +1,3 @@
+[submodule "vendor/moteur-jeuxlive"]
+	path = vendor/moteur-jeuxlive
+	url = https://github.com/BelmDeveloppement/moteur-jeuxlive

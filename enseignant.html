@@ -194,6 +194,17 @@ AC.Assembler = function (cb) {
 /* ---------------- Habillage : salle réseau / supervision ---------------- */
 AC.DEFAULT_RELAY = 'https://ntfy.sh';
 
+/* Resynchronisation (règle 10) : relit depuis le début le sujet des diapos.
+   Sur WebSocket : réabonnement depuis 0 ; sinon : réouverture de la liaison. Déclenchée par « Resynchroniser ». */
+AC.Relay.prototype.resync = function () {
+  this._seen.clear();
+  const s = this._subs[this.tS];
+  if (s) s.last = 0;
+  if (this._wsUp && this._ws) return this._wsSend({a: 'sub', t: this.tS, since: 0}) ? 'reabonner' : 'rouvrir';
+  this._fails = 0; this._wsOpen();
+  return 'rouvrir';
+};
+
 /* moteur : regles */
 /* © 2026 SAS BELM DEVELOPPEMENT. Tous droits réservés. */
 /* Moteur de jeu : constantes et fonctions pures (sans DOM ni réseau). Extrait à l'identique de lan-live (jeu 22). */
@@ -336,6 +347,7 @@ AC.gainPlusieursReponses = function (nOK, ms, dur, mult) {
   return {late: late, gain: Math.round(nOK * AC.BASE * (late ? AC.LATE : 1)) * mult};
 };
 
+AC.DEFAULT_RELAY = 'https://ntfy.sh';
    // numéro de la question = numéro dans le PowerPoint
 
 /* ---------------- Relais (ntfy) : états diffusés en morceaux ---------------- */
