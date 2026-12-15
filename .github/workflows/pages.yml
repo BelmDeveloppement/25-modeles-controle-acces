@@ -1,0 +1,38 @@
+# © 2026 SAS BELM DEVELOPPEMENT. Tous droits réservés.
+# Publication GitHub Pages du jeu 25 (règle 41) : le moteur est pris par sous-module et seule sa partie transport est copiée.
+name: Pages jeu 25
+on:
+  push:
+    branches: [moteur-commun]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages-jeu25
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - name: Assembler le site
+        run: |
+          mkdir -p _site/moteur-jeuxlive/transport
+          cp index.html joueur.html enseignant.html classement.html _site/
+          cp moteur-jeuxlive/transport/relais.js _site/moteur-jeuxlive/transport/
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
